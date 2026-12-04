@@ -12,11 +12,11 @@
 - [ ] Instructions / help screen explaining keypad functions, syntax (e.g., `logb(base, x)`), and controls
 
 ## Interactive Grapher Mode (Desmos-style)
-- [ ] Extract portable `src/app/` layer for 2D camera (world-to-screen transform), pan/zoom, and slider state with host unit tests
-- [ ] Adaptive curve sampling with discontinuity detection (vertical asymptotes / domain gaps)
-- [ ] Touch drag to pan, zoom controls (D-Pad / Circle Pad / touch buttons), and trace cursor (`x`, `f(x)`)
-- [ ] Parameter sliders (`a`, `b`, `c`) with min/max/step and real-time redraw at 60 FPS
-- [ ] Multiple simultaneous functions with color coding
+- [x] Extract portable `src/app/` layer for 2D camera (world-to-screen transform), pan/zoom, and slider state with host unit tests
+- [x] Adaptive curve sampling with discontinuity detection (vertical asymptotes / domain gaps)
+- [x] Touch drag to pan, zoom controls (D-Pad / Circle Pad / touch buttons), and trace cursor (`x`, `f(x)`)
+- [x] Parameter sliders (`a`, `b`, `c`) with min/max/step and real-time redraw at 60 FPS
+- [x] Multiple simultaneous functions with color coding
 
 ## Numerical Methods Suite
 - [ ] Root finding: Bisection, Fixed-Point, Newton-Raphson, Secant (iteration table + error tolerance + graph overlay)

@@ -33,6 +33,7 @@ target_link_libraries(jnumcalc_core PUBLIC jnumcalc_warnings)
 # ---- Portable application logic ----
 add_library(jnumcalc_app STATIC
     src/app/calculator.cpp
+    src/app/grapher.cpp
 )
 target_include_directories(jnumcalc_app PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -76,4 +77,10 @@ else()
     )
     target_link_libraries(test_calculator PRIVATE jnumcalc_app)
     add_test(NAME calculator COMMAND test_calculator)
+
+    add_executable(test_grapher
+        tests/test_grapher.cpp
+    )
+    target_link_libraries(test_grapher PRIVATE jnumcalc_app)
+    add_test(NAME grapher COMMAND test_grapher)
 endif()

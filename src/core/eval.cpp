@@ -531,7 +531,7 @@ CompileResult compile_expr(std::string_view input) noexcept {
     CompileResult out{};
     Lexer lexer{input, 0};
 
-    std::array<OpEntry, kMaxInstructions> op_stack{};
+    std::array<OpEntry, kEvalStackSize> op_stack{};
     std::size_t op_sp = 0;
 
     bool has_tokens = false;
