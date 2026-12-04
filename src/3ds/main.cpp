@@ -40,7 +40,16 @@ int main() {
     C2D_Text hint_text{};
     C2D_Text bottom_text{};
 
-    const auto sample = jnumcalc::evaluate_quadratic(1.0, -3.0, 2.0, 2.5);
+    const auto compiled = jnumcalc::compile_expr("a*x^2 + b*x + c");
+    jnumcalc::EvalContext ctx{};
+    ctx.x = 2.5;
+    ctx.set_param('a', 1.0);
+    ctx.set_param('b', -3.0);
+    ctx.set_param('c', 2.0);
+
+    const auto sample = compiled.ok()
+        ? jnumcalc::evaluate(compiled.expr, ctx)
+        : jnumcalc::EvalResult{0.0, compiled.error};
     char sample_line[96];
     if (sample.ok()) {
         std::snprintf(sample_line, sizeof(sample_line), "f(x) = x^2 - 3x + 2   |   f(2.5) = %.4f", sample.value);

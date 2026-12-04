@@ -1,9 +1,9 @@
 # TODO
 
 ## Core Expression Engine
-- [ ] Tokenizer and shunting-yard parser (infix to RPN / flat bytecode for zero-allocation evaluation)
-- [ ] Built-in scientific functions (`sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `ln`, `log10`, `exp`, `sqrt`, `abs`, `pow`, factorial) and constants (`pi`, `e`)
-- [ ] Named variables (`x`) and bound parameters (`a`, `b`, `c`, ...) for live graphing
+- [x] Tokenizer and shunting-yard parser (infix to RPN / flat bytecode for zero-allocation evaluation)
+- [x] Built-in scientific functions (`sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `ln`, `log10`, `exp`, `sqrt`, `abs`, `pow`, factorial) and constants (`pi`, `e`)
+- [x] Named variables (`x`) and bound parameters (`a`, `b`, `c`, ...) for live graphing
 
 ## Scientific Calculator Mode
 - [ ] School-style touch keypad layout on bottom screen (`320x240`) with shift/2nd-function layer
