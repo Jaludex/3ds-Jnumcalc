@@ -30,6 +30,15 @@ target_include_directories(jnumcalc_core PUBLIC
 )
 target_link_libraries(jnumcalc_core PUBLIC jnumcalc_warnings)
 
+# ---- Portable application logic ----
+add_library(jnumcalc_app STATIC
+    src/app/calculator.cpp
+)
+target_include_directories(jnumcalc_app PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+target_link_libraries(jnumcalc_app PUBLIC jnumcalc_core)
+
 # ---- Platform targets ----
 if(NINTENDO_3DS)
     add_executable(3ds-Jnumcalc
@@ -39,7 +48,7 @@ if(NINTENDO_3DS)
         "${CTR_ROOT}/include"
     )
     target_link_libraries(3ds-Jnumcalc PRIVATE
-        jnumcalc_core
+        jnumcalc_app
         citro2d
         citro3d
     )
@@ -61,4 +70,10 @@ else()
     )
     target_link_libraries(test_core PRIVATE jnumcalc_core)
     add_test(NAME core COMMAND test_core)
+
+    add_executable(test_calculator
+        tests/test_calculator.cpp
+    )
+    target_link_libraries(test_calculator PRIVATE jnumcalc_app)
+    add_test(NAME calculator COMMAND test_calculator)
 endif()

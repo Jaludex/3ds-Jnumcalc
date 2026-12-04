@@ -6,9 +6,10 @@
 - [x] Named variables (`x`) and bound parameters (`a`, `b`, `c`, ...) for live graphing
 
 ## Scientific Calculator Mode
-- [ ] School-style touch keypad layout on bottom screen (`320x240`) with shift/2nd-function layer
-- [ ] Expression editor (cursor movement, delete, `Ans`, degree/radian toggle)
-- [ ] Scrollable calculation history on top screen (`400x240`)
+- [x] School-style touch keypad layout on bottom screen (`320x240`) with shift/2nd-function layer
+- [x] Expression editor (cursor movement, delete, `Ans`, degree/radian toggle)
+- [x] Scrollable calculation history on top screen (`400x240`)
+- [ ] Instructions / help screen explaining keypad functions, syntax (e.g., `logb(base, x)`), and controls
 
 ## Interactive Grapher Mode (Desmos-style)
 - [ ] Extract portable `src/app/` layer for 2D camera (world-to-screen transform), pan/zoom, and slider state with host unit tests

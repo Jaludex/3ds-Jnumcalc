@@ -93,6 +93,7 @@ enum class OpCode : std::uint8_t {
     fn_atan,
     fn_ln,
     fn_log10,
+    fn_logb,
     fn_exp,
     fn_sqrt,
     fn_abs,

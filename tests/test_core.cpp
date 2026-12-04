@@ -94,6 +94,9 @@ void test_functions_and_factorial() {
     expect_ok("ln(e)", 1.0);
     expect_ok("log(1000)", 3.0);
     expect_ok("log10(100)", 2.0);
+    expect_ok("logb(2, 8)", 3.0);
+    expect_ok("logb(10, 1000)", 3.0);
+    expect_ok("logb(4, 2)", 0.5);
     expect_ok("exp(1)", 2.71828182845904523536);
     expect_ok("sqrt(81)", 9.0);
     expect_ok("abs(-42.5)", 42.5);
@@ -150,12 +153,18 @@ void test_errors() {
     expect_compile_err("pow(2)", jnumcalc::EvalError::wrong_arg_count);
     expect_compile_err("sin()", jnumcalc::EvalError::wrong_arg_count);
     expect_compile_err("sin(1, 2)", jnumcalc::EvalError::wrong_arg_count);
+    expect_compile_err("logb(2)", jnumcalc::EvalError::wrong_arg_count);
 
     expect_eval_err("k + 1", jnumcalc::EvalError::unknown_variable);
     expect_eval_err("1 / 0", jnumcalc::EvalError::division_by_zero);
     expect_eval_err("sqrt(-1)", jnumcalc::EvalError::domain_error);
     expect_eval_err("ln(0)", jnumcalc::EvalError::domain_error);
     expect_eval_err("log10(-5)", jnumcalc::EvalError::domain_error);
+    expect_eval_err("logb(1, 5)", jnumcalc::EvalError::domain_error);
+    expect_eval_err("logb(0, 5)", jnumcalc::EvalError::domain_error);
+    expect_eval_err("logb(-2, 4)", jnumcalc::EvalError::domain_error);
+    expect_eval_err("logb(2, 0)", jnumcalc::EvalError::domain_error);
+    expect_eval_err("logb(2, -1)", jnumcalc::EvalError::domain_error);
     expect_eval_err("asin(1.5)", jnumcalc::EvalError::domain_error);
     expect_eval_err("(-2)!", jnumcalc::EvalError::domain_error);
     expect_eval_err("2.5!", jnumcalc::EvalError::domain_error);

@@ -84,7 +84,7 @@ struct FunctionEntry {
     std::uint8_t arity;
 };
 
-constexpr std::array<FunctionEntry, 15> kBuiltinFunctions = {{
+constexpr std::array<FunctionEntry, 16> kBuiltinFunctions = {{
     {"sin", OpCode::fn_sin, 1},
     {"cos", OpCode::fn_cos, 1},
     {"tan", OpCode::fn_tan, 1},
@@ -94,6 +94,7 @@ constexpr std::array<FunctionEntry, 15> kBuiltinFunctions = {{
     {"ln", OpCode::fn_ln, 1},
     {"log", OpCode::fn_log10, 1},
     {"log10", OpCode::fn_log10, 1},
+    {"logb", OpCode::fn_logb, 2},
     {"exp", OpCode::fn_exp, 1},
     {"sqrt", OpCode::fn_sqrt, 1},
     {"abs", OpCode::fn_abs, 1},
@@ -505,6 +506,12 @@ EvalResult apply_binary(OpCode op, double a, double b) noexcept {
             return {0.0, EvalError::domain_error};
         }
         res = std::pow(a, b);
+        break;
+    case OpCode::fn_logb:
+        if (a <= 0.0 || a == 1.0 || b <= 0.0) {
+            return {0.0, EvalError::domain_error};
+        }
+        res = std::log(b) / std::log(a);
         break;
     default:
         return {0.0, EvalError::syntax_error};
@@ -919,7 +926,8 @@ EvalResult evaluate(const CompiledExpr& expr, const EvalContext& ctx) noexcept {
         case OpCode::mul:
         case OpCode::div:
         case OpCode::pow:
-        case OpCode::fn_pow: {
+        case OpCode::fn_pow:
+        case OpCode::fn_logb: {
             if (sp < 2) {
                 return {0.0, EvalError::syntax_error};
             }
