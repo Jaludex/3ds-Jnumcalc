@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  host-tests:
+    name: Host tests (Linux + sanitizers)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake --preset host-san
+
+      - name: Build
+        run: cmake --build --preset host-san --parallel
+
+      - name: Run unit tests
+        run: ctest --preset host-san
+
+  build-3ds:
+    name: Nintendo 3DS (.3dsx)
+    runs-on: ubuntu-latest
+    container:
+      # shortcut: using latest tag until first release pins a dated devkitarm image digest
+      image: devkitpro/devkitarm:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ensure CMake and 3DS pkg-config
+        run: |
+          if ! command -v cmake >/dev/null 2>&1; then
+            apt-get update && apt-get install -y --no-install-recommends cmake
+          fi
+          if ! command -v arm-none-eabi-pkg-config >/dev/null 2>&1; then
+            dkp-pacman -Sy --noconfirm 3ds-pkg-config
+          fi
+
+      - name: Configure
+        run: cmake --preset 3ds
+
+      - name: Build .3dsx
+        run: cmake --build --preset 3ds --parallel
+
+      - name: Verify .3dsx output
+        run: test -f build-3ds/3ds-Jnumcalc.3dsx

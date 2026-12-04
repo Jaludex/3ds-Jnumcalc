@@ -1,0 +1,22 @@
+# Build directories
+build*/
+compile_commands.json
+
+# 3DS build artifacts
+*.3dsx
+*.cia
+*.elf
+*.smdh
+*.bnr
+*.t3x
+*.shbin
+*.o
+*.d
+
+# Editor and agent local files
+.agent/
+.cache/
+.clangd/
+.vscode/
+*.swp
+*~
