@@ -1,5 +1,6 @@
 #include "app/calculator.hpp"
 #include "app/grapher.hpp"
+#include "app/help.hpp"
 
 #include <citro2d.h>
 #include <3ds.h>
@@ -19,6 +20,7 @@ enum class AppMode {
     calculator,
     grapher,
     graph_edit,
+    help,
 };
 
 // ---- Palette ----
@@ -61,6 +63,10 @@ constexpr jnumcalc::Rect kEditVarBRect{72, 2, 30, 20};
 constexpr jnumcalc::Rect kEditVarCRect{106, 2, 30, 20};
 constexpr jnumcalc::Rect kEditCancelRect{190, 2, 58, 20};
 constexpr jnumcalc::Rect kEditOkRect{254, 2, 60, 20};
+
+constexpr jnumcalc::Rect kHelpPrevRect{16, 178, 86, 40};
+constexpr jnumcalc::Rect kHelpNextRect{117, 178, 86, 40};
+constexpr jnumcalc::Rect kHelpBackRect{218, 178, 86, 40};
 
 // ---- Drawing helpers ----
 
@@ -260,6 +266,7 @@ void draw_keypad_bottom_screen(
             "S<=>D",
             state.prefer_fraction ? kColorKeyToggleOn : kColorKeyToggle
         );
+        draw_button(buf, jnumcalc::kCalcHelpRect, "?", kColorKeyFunc);
         if (state.shift) {
             draw_text(buf, "2nd", 252.0f, 5.0f, 0.45f, kColorAccent, C2D_AlignRight);
         }
@@ -411,6 +418,7 @@ void draw_graph_bottom_screen(C3D_RenderTarget* target, C2D_TextBuf buf, const j
     draw_button(buf, jnumcalc::kGraphResetRect, "Reset", kColorKeyAction);
     draw_button(buf, jnumcalc::kGraphZoomOutRect, "-", kColorKeyOp);
     draw_button(buf, jnumcalc::kGraphZoomInRect, "+", kColorKeyOp);
+    draw_button(buf, jnumcalc::kGraphHelpRect, "?", kColorKeyFunc);
 
     // Function rows
     for (std::size_t i = 0; i < jnumcalc::kMaxGraphFunctions; ++i) {
@@ -489,6 +497,51 @@ void draw_graph_bottom_screen(C3D_RenderTarget* target, C2D_TextBuf buf, const j
     );
 }
 
+// ---- Help screens ----
+
+void draw_help_top_screen(C3D_RenderTarget* target, C2D_TextBuf buf, std::size_t page_idx) {
+    C2D_TargetClear(target, kColorBgTop);
+    C2D_SceneBegin(target);
+
+    const auto& page = jnumcalc::kHelpPages[page_idx];
+
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, 400.0f, 24.0f, kColorHeader);
+    char hdr[64];
+    std::snprintf(hdr, sizeof(hdr), "3ds-Jnumcalc  |  HELP (%zu/%zu)", page_idx + 1, jnumcalc::kHelpPageCount);
+    draw_text(buf, hdr, 10.0f, 5.0f, 0.48f, kColorText);
+
+    C2D_DrawRectSolid(8.0f, 30.0f, 0.0f, 384.0f, 202.0f, kColorPanel);
+    C2D_DrawRectSolid(8.0f, 30.0f, 0.1f, 384.0f, 2.0f, kColorAccent);
+    draw_text(buf, page.title, 18.0f, 38.0f, 0.56f, kColorAccent);
+
+    for (std::size_t i = 0; i < page.line_count; ++i) {
+        const float y = 66.0f + static_cast<float>(i) * 20.0f;
+        draw_text(buf, page.lines[i], 18.0f, y, 0.42f, kColorText);
+    }
+}
+
+void draw_help_bottom_screen(C3D_RenderTarget* target, C2D_TextBuf buf, std::size_t page_idx) {
+    C2D_TargetClear(target, kColorBgBottom);
+    C2D_SceneBegin(target);
+
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, 320.0f, 24.0f, kColorHeader);
+    draw_text(buf, "Instructions & Controls", 10.0f, 5.0f, 0.46f, kColorText);
+
+    C2D_DrawRectSolid(12.0f, 36.0f, 0.0f, 296.0f, 126.0f, kColorPanel);
+    for (std::size_t i = 0; i < jnumcalc::kHelpPageCount; ++i) {
+        const float y = 50.0f + static_cast<float>(i) * 34.0f;
+        const bool active = (i == page_idx);
+        C2D_DrawRectSolid(24.0f, y - 4.0f, 0.1f, 272.0f, 26.0f, active ? kColorKeyToggleOn : kColorEditor);
+        char line[64];
+        std::snprintf(line, sizeof(line), "%zu. %s", i + 1, jnumcalc::kHelpPages[i].title);
+        draw_text(buf, line, 34.0f, y + 1.0f, 0.46f, active ? kColorText : kColorMuted);
+    }
+
+    draw_button(buf, kHelpPrevRect, "< Prev", kColorKeyFunc);
+    draw_button(buf, kHelpNextRect, "Next >", kColorKeyFunc);
+    draw_button(buf, kHelpBackRect, "Back", kColorKeyAccent);
+}
+
 } // namespace
 
 int main() {
@@ -502,6 +555,8 @@ int main() {
     C2D_TextBuf text_buf = C2D_TextBufNew(4096);
 
     AppMode mode = AppMode::calculator;
+    AppMode return_mode = AppMode::calculator;
+    std::size_t help_page = 0;
     static jnumcalc::CalculatorState calc{};
     static jnumcalc::CalculatorState edit_calc{};
     static jnumcalc::GraphState graph{};
@@ -545,6 +600,10 @@ int main() {
                         active_key = -1;
                     } else if (jnumcalc::kFracToggleRect.contains(touch.px, touch.py)) {
                         jnumcalc::toggle_fraction_mode(calc);
+                        active_key = -1;
+                    } else if (jnumcalc::kCalcHelpRect.contains(touch.px, touch.py)) {
+                        return_mode = AppMode::calculator;
+                        mode = AppMode::help;
                         active_key = -1;
                     } else {
                         active_key = jnumcalc::hit_test_key(touch.px, touch.py);
@@ -621,7 +680,7 @@ int main() {
             if (k_down & (KEY_L | KEY_R)) {
                 st.shift = !st.shift;
             }
-        } else {
+        } else if (mode == AppMode::grapher) {
             // AppMode::grapher
             if (k_down & KEY_TOUCH) {
                 touchPosition touch{};
@@ -642,6 +701,9 @@ int main() {
                     graph.camera.zoom_by(0.8);
                 } else if (jnumcalc::kGraphZoomInRect.contains(touch.px, touch.py)) {
                     graph.camera.zoom_by(1.25);
+                } else if (jnumcalc::kGraphHelpRect.contains(touch.px, touch.py)) {
+                    return_mode = AppMode::grapher;
+                    mode = AppMode::help;
                 } else if (jnumcalc::kGraphPanRect.contains(touch.px, touch.py)) {
                     panning_touch = true;
                 } else {
@@ -751,9 +813,35 @@ int main() {
             }
         }
 
+        if (mode == AppMode::help) {
+            if (k_down & KEY_TOUCH) {
+                touchPosition touch{};
+                hidTouchRead(&touch);
+                if (kHelpPrevRect.contains(touch.px, touch.py)) {
+                    help_page = (help_page + jnumcalc::kHelpPageCount - 1) % jnumcalc::kHelpPageCount;
+                } else if (kHelpNextRect.contains(touch.px, touch.py)) {
+                    help_page = (help_page + 1) % jnumcalc::kHelpPageCount;
+                } else if (kHelpBackRect.contains(touch.px, touch.py)) {
+                    mode = return_mode;
+                }
+            }
+            if (k_down & (KEY_DLEFT | KEY_L)) {
+                help_page = (help_page + jnumcalc::kHelpPageCount - 1) % jnumcalc::kHelpPageCount;
+            }
+            if (k_down & (KEY_DRIGHT | KEY_R)) {
+                help_page = (help_page + 1) % jnumcalc::kHelpPageCount;
+            }
+            if (k_down & (KEY_A | KEY_B)) {
+                mode = return_mode;
+            }
+        }
+
         C2D_TextBufClear(text_buf);
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
-        if (mode == AppMode::grapher) {
+        if (mode == AppMode::help) {
+            draw_help_top_screen(top, text_buf, help_page);
+            draw_help_bottom_screen(bottom, text_buf, help_page);
+        } else if (mode == AppMode::grapher) {
             draw_graph_top_screen(top, text_buf, graph);
             draw_graph_bottom_screen(bottom, text_buf, graph);
         } else {

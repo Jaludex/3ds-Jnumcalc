@@ -20,11 +20,13 @@ inline constexpr std::size_t kMaxSliders = 3;
 
 inline constexpr Rect kTabCalcRect{4, 2, 54, 20};
 inline constexpr Rect kTabGraphRect{62, 2, 62, 20};
+inline constexpr Rect kCalcHelpRect{200, 2, 22, 20};
 
-inline constexpr Rect kGraphTraceRect{134, 2, 54, 20};
-inline constexpr Rect kGraphResetRect{192, 2, 52, 20};
-inline constexpr Rect kGraphZoomOutRect{248, 2, 32, 20};
-inline constexpr Rect kGraphZoomInRect{284, 2, 32, 20};
+inline constexpr Rect kGraphTraceRect{130, 2, 50, 20};
+inline constexpr Rect kGraphResetRect{184, 2, 46, 20};
+inline constexpr Rect kGraphZoomOutRect{234, 2, 24, 20};
+inline constexpr Rect kGraphZoomInRect{262, 2, 24, 20};
+inline constexpr Rect kGraphHelpRect{290, 2, 26, 20};
 
 inline constexpr Rect kGraphPanRect{6, 178, 308, 56};
 
