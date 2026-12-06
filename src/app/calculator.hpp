@@ -30,7 +30,7 @@ struct Rect {
     }
 };
 
-inline constexpr Rect kFracToggleRect{130, 2, 66, 20};
+inline constexpr Rect kFracToggleRect{154, 2, 54, 20};
 
 enum class KeyStyle : std::uint8_t {
     number,

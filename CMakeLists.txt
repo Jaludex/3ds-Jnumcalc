@@ -24,6 +24,7 @@ endif()
 # ---- Portable numeric core ----
 add_library(jnumcalc_core STATIC
     src/core/eval.cpp
+    src/core/roots.cpp
 )
 target_include_directories(jnumcalc_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -83,4 +84,10 @@ else()
     )
     target_link_libraries(test_grapher PRIVATE jnumcalc_app)
     add_test(NAME grapher COMMAND test_grapher)
+
+    add_executable(test_roots
+        tests/test_roots.cpp
+    )
+    target_link_libraries(test_roots PRIVATE jnumcalc_core)
+    add_test(NAME roots COMMAND test_roots)
 endif()
