@@ -1,6 +1,6 @@
 <div align="center">
 
-# 3ds-Jnumcalc
+# 3ds-J's Numeric Calculator
 
 **Scientific calculator, interactive Desmos-style grapher, and numerical methods suite for Nintendo 3DS.**
 
