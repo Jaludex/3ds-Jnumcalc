@@ -13,7 +13,7 @@ struct HelpPage {
     std::size_t line_count;
 };
 
-inline constexpr std::size_t kHelpPageCount = 5;
+inline constexpr std::size_t kHelpPageCount = 6;
 
 inline constexpr std::array<HelpPage, kHelpPageCount> kHelpPages = {{
     {
@@ -83,6 +83,20 @@ inline constexpr std::array<HelpPage, kHelpPageCount> kHelpPages = {{
             "max: max iterations before stopping",
             "Tip: if Newton/Secant diverge, pick closer x0",
             "Tip: Bisection always converges if sign changes",
+        }},
+        8,
+    },
+    {
+        "Credits & About",
+        {{
+            "3ds-Jnumcalc  -  v0.1.0",
+            "Created by Jaludex",
+            "Built with devkitARM, libctru, citro2d & citro3d",
+            "Inspired by Desmos & classic scientific calculators",
+            "App License: MIT",
+            "3DS Libraries: zlib license (devkitPro)",
+            "Repo: github.com/Jaludex/3ds-Jnumcalc",
+            "Thanks for testing on Nintendo 3DS & Azahar!",
         }},
         8,
     },

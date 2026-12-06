@@ -64,10 +64,52 @@ if(NINTENDO_3DS)
         NAME "Jnumcalc"
         DESCRIPTION "Scientific calculator & graphing suite for Nintendo 3DS"
         AUTHOR "Jaludex"
+        ICON "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon.png"
     )
     ctr_create_3dsx(3ds-Jnumcalc
         SMDH "3ds-Jnumcalc.smdh"
     )
+
+    find_program(BANNERTOOL_EXE NAMES bannertool)
+    find_program(MAKEROM_EXE NAMES makerom)
+    if(BANNERTOOL_EXE AND MAKEROM_EXE)
+        add_custom_command(
+            OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/3ds-Jnumcalc.bnr"
+            COMMAND "${BANNERTOOL_EXE}" makebanner
+                -i "${CMAKE_CURRENT_SOURCE_DIR}/assets/banner.png"
+                -a "${CMAKE_CURRENT_SOURCE_DIR}/assets/banner.wav"
+                -o "${CMAKE_CURRENT_BINARY_DIR}/3ds-Jnumcalc.bnr"
+            DEPENDS
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets/banner.png"
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets/banner.wav"
+            COMMENT "Building 3DS banner"
+            VERBATIM
+        )
+        add_custom_command(
+            OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/3ds-Jnumcalc.cia"
+            COMMAND "${MAKEROM_EXE}" -f cia
+                -o "${CMAKE_CURRENT_BINARY_DIR}/3ds-Jnumcalc.cia"
+                -elf "$<TARGET_FILE:3ds-Jnumcalc>"
+                -rsf "${CMAKE_CURRENT_SOURCE_DIR}/meta/cia.rsf"
+                -banner "${CMAKE_CURRENT_BINARY_DIR}/3ds-Jnumcalc.bnr"
+                -icon "${CMAKE_CURRENT_BINARY_DIR}/3ds-Jnumcalc.smdh"
+                -desc app:4
+                -exefslogo
+                -target t
+            DEPENDS
+                3ds-Jnumcalc
+                "${CMAKE_CURRENT_SOURCE_DIR}/meta/cia.rsf"
+                "${CMAKE_CURRENT_BINARY_DIR}/3ds-Jnumcalc.bnr"
+                "${CMAKE_CURRENT_BINARY_DIR}/3ds-Jnumcalc.smdh"
+            COMMENT "Building 3DS CIA package"
+            VERBATIM
+        )
+        add_custom_target(3ds-Jnumcalc_cia ALL
+            DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/3ds-Jnumcalc.cia"
+        )
+    else()
+        message(STATUS "makerom/bannertool not found: skipping .cia target (building .3dsx only)")
+    endif()
 else()
     enable_testing()
 
