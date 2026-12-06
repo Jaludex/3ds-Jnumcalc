@@ -26,7 +26,7 @@
 - [x] Ordinary differential equations (ODEs): Euler, Heun, Runge-Kutta 4 (RK4) with trajectory plotting
 
 ## Packaging & Release
-- [ ] Custom icon (`48x48` PNG) and 3DS banner/audio assets
-- [ ] Install/configure `makerom` and `bannertool` locally and in CI
-- [ ] Add optional `.cia` CMake target and `meta/cia.rsf` (with safe homebrew `UniqueId` in `0xF0000–0xFFFFF`)
+- [x] Custom icon (`48x48` PNG) and 3DS banner/audio assets
+- [x] Install/configure `makerom` and `bannertool` locally and in CI
+- [x] Add optional `.cia` CMake target and `meta/cia.rsf` (with safe homebrew `UniqueId` in `0xF0000–0xFFFFF`)
 - [ ] Add `.github/workflows/release.yml` for versioned `.3dsx` and `.cia` GitHub Releases
