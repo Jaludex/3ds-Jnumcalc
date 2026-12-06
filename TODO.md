@@ -20,7 +20,7 @@
 
 ## Numerical Methods Suite
 - [x] Root finding: Bisection, Fixed-Point, Newton-Raphson, Secant (iteration table + error tolerance + graph overlay)
-- [ ] Interpolation & curve fitting: Lagrange, Newton divided differences, cubic splines, least squares
+- [x] Interpolation & curve fitting: Lagrange, Newton divided differences, cubic splines, least squares
 - [ ] Numerical differentiation and integration: Trapezoidal, Simpson 1/3 & 3/8, Romberg, Gaussian quadrature
 - [ ] Linear systems: Gaussian elimination with partial pivoting, LU decomposition, Jacobi & Gauss-Seidel
 - [ ] Ordinary differential equations (ODEs): Euler, Heun, Runge-Kutta 4 (RK4) with trajectory plotting
