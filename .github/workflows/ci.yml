@@ -36,7 +36,7 @@ jobs:
       - name: Ensure build and CIA tools
         run: |
           apt-get update && apt-get install -y --no-install-recommends build-essential cmake curl unzip tar ca-certificates
-          if ! command -v arm-none-eabi-pkg-config >/dev/null 2>&1; then
+          if [ ! -x "${DEVKITPRO}/portlibs/3ds/bin/arm-none-eabi-pkg-config" ]; then
             dkp-pacman -Sy --noconfirm 3ds-pkg-config
           fi
           mkdir -p /tmp/cia-tools
