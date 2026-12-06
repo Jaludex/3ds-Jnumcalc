@@ -40,9 +40,11 @@ jobs:
             dkp-pacman -Sy --noconfirm 3ds-pkg-config
           fi
           mkdir -p /tmp/cia-tools
-          curl -sSL "https://github.com/jakcron/Project_CTR/releases/download/makerom-v0.19.0/makerom-v0.19.0-ubuntu_x86_64.zip" -o /tmp/cia-tools/makerom.zip
-          unzip -o /tmp/cia-tools/makerom.zip -d /tmp/cia-tools
-          install -m 0755 /tmp/cia-tools/makerom /usr/local/bin/makerom
+          curl -sSL "https://github.com/jakcron/Project_CTR/archive/refs/tags/makerom-v0.19.0.tar.gz" -o /tmp/cia-tools/makerom.tar.gz
+          tar -xzf /tmp/cia-tools/makerom.tar.gz -C /tmp/cia-tools
+          make -C /tmp/cia-tools/Project_CTR-makerom-v0.19.0/makerom deps -j$(nproc)
+          make -C /tmp/cia-tools/Project_CTR-makerom-v0.19.0/makerom -j$(nproc)
+          install -m 0755 /tmp/cia-tools/Project_CTR-makerom-v0.19.0/makerom/bin/makerom /usr/local/bin/makerom
           curl -sSL "https://github.com/carstene1ns/3ds-bannertool/releases/download/1.2.3/bannertool-1.2.3.tar.gz" -o /tmp/cia-tools/bannertool.tar.gz
           tar -xzf /tmp/cia-tools/bannertool.tar.gz -C /tmp/cia-tools
           cmake -S /tmp/cia-tools/bannertool-1.2.3 -B /tmp/cia-tools/bannertool-build -DCMAKE_BUILD_TYPE=Release
