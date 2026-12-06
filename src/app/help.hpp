@@ -13,7 +13,7 @@ struct HelpPage {
     std::size_t line_count;
 };
 
-inline constexpr std::size_t kHelpPageCount = 3;
+inline constexpr std::size_t kHelpPageCount = 5;
 
 inline constexpr std::array<HelpPage, kHelpPageCount> kHelpPages = {{
     {
@@ -55,6 +55,34 @@ inline constexpr std::array<HelpPage, kHelpPageCount> kHelpPages = {{
             "Precedence: -x^2 = -(x^2),  2^-3 = 0.125",
             "Fractions: rationals up to denominator 10000",
             "Press B or tap Back to return to previous screen",
+        }},
+        8,
+    },
+    {
+        "Numerical Methods: Roots",
+        {{
+            "Tap NUM tab to open Root Finding suite",
+            "Methods: Bisection, Fixed-Point g(x), Newton, Secant",
+            "Edit sets f(x) or g(x); use x as variable",
+            "Adjust a/x0 and b/x1 with -/+ (hold L for 0.1 step)",
+            "Tap tol or max to cycle tolerance and iterations",
+            "Press Solve (or A) to compute root and table",
+            "Table / Graph (or Y) toggles iteration table & plot",
+            "D-Pad Up/Down scrolls table; B returns from Help",
+        }},
+        8,
+    },
+    {
+        "Root Parameters Guide",
+        {{
+            "Bisection: interval [a, b] where f(a)*f(b) < 0",
+            "Fixed-Point: x_{k+1}=g(x_k), x0 = initial guess",
+            "Newton: f(x)=0, x0 = initial guess (num. deriv.)",
+            "Secant: f(x)=0, x0 & x1 = two initial guesses",
+            "tol: target error tolerance (|x_k - x_{k-1}|)",
+            "max: max iterations before stopping",
+            "Tip: if Newton/Secant diverge, pick closer x0",
+            "Tip: Bisection always converges if sign changes",
         }},
         8,
     },
