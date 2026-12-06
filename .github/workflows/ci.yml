@@ -24,29 +24,36 @@ jobs:
         run: ctest --preset host-san
 
   build-3ds:
-    name: Nintendo 3DS (.3dsx)
+    name: Nintendo 3DS (.3dsx + .cia)
     runs-on: ubuntu-latest
     container:
-      # shortcut: using latest tag until first release pins a dated devkitarm image digest
+      # shortcut: using latest tag until container digest pinning is configured
       image: devkitpro/devkitarm:latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Ensure CMake and 3DS pkg-config
+      - name: Ensure build and CIA tools
         run: |
-          if ! command -v cmake >/dev/null 2>&1; then
-            apt-get update && apt-get install -y --no-install-recommends cmake
-          fi
+          apt-get update && apt-get install -y --no-install-recommends cmake curl unzip tar ca-certificates
           if ! command -v arm-none-eabi-pkg-config >/dev/null 2>&1; then
             dkp-pacman -Sy --noconfirm 3ds-pkg-config
           fi
+          mkdir -p /tmp/cia-tools
+          curl -sSL "https://github.com/jakcron/Project_CTR/releases/download/makerom-v0.19.0/makerom-v0.19.0-ubuntu_x86_64.zip" -o /tmp/cia-tools/makerom.zip
+          unzip -o /tmp/cia-tools/makerom.zip -d /tmp/cia-tools
+          curl -sSL "https://github.com/carstene1ns/3ds-bannertool/releases/download/1.2.3/bannertool-1.2.3-linux.tar.gz" -o /tmp/cia-tools/bannertool.tar.gz
+          tar -xzf /tmp/cia-tools/bannertool.tar.gz -C /tmp/cia-tools
+          find /tmp/cia-tools -type f \( -name makerom -o -name bannertool \) -exec install -m 0755 {} /usr/local/bin/ \;
+          rm -rf /tmp/cia-tools
 
       - name: Configure
         run: cmake --preset 3ds
 
-      - name: Build .3dsx
+      - name: Build .3dsx and .cia
         run: cmake --build --preset 3ds --parallel
 
-      - name: Verify .3dsx output
-        run: test -f build-3ds/3ds-Jnumcalc.3dsx
+      - name: Verify outputs
+        run: |
+          test -f build-3ds/3ds-Jnumcalc.3dsx
+          test -f build-3ds/3ds-Jnumcalc.cia
