@@ -3,6 +3,8 @@
 #include "app/help.hpp"
 #include "core/calculus.hpp"
 #include "core/interp.hpp"
+#include "core/linalg.hpp"
+#include "core/ode.hpp"
 #include "core/roots.hpp"
 
 #include <citro2d.h>
@@ -26,6 +28,7 @@ enum class AppMode {
     numerics,
     root_edit,
     calc_edit,
+    ode_edit,
     help,
 };
 
@@ -33,6 +36,8 @@ enum class NumSubMode {
     roots,
     interp,
     calculus,
+    linalg,
+    ode,
 };
 
 // ---- Palette ----
@@ -115,6 +120,24 @@ constexpr jnumcalc::Rect calc_method_rect(std::size_t idx) noexcept {
 constexpr jnumcalc::Rect kCalcX0MinusRect{186, 142, 40, 22};
 constexpr jnumcalc::Rect kCalcX0PlusRect{230, 142, 40, 22};
 constexpr jnumcalc::Rect kCalcNRect{274, 86, 40, 50};
+
+// ---- LinAlg & ODE rects ----
+
+constexpr jnumcalc::Rect kLinCellLeftRect{6, 56, 32, 22};
+constexpr jnumcalc::Rect kLinCellRightRect{42, 56, 32, 22};
+constexpr jnumcalc::Rect kLinCellUpRect{78, 56, 32, 22};
+constexpr jnumcalc::Rect kLinCellDownRect{114, 56, 32, 22};
+constexpr jnumcalc::Rect kLinSizeRect{248, 56, 66, 22};
+constexpr jnumcalc::Rect kLinValMinusRect{186, 92, 46, 28};
+constexpr jnumcalc::Rect kLinValPlusRect{238, 92, 46, 28};
+
+constexpr jnumcalc::Rect ode_method_rect(std::size_t idx) noexcept {
+    return jnumcalc::Rect{6 + static_cast<int>(idx) * 104, 28, 100, 22};
+}
+
+constexpr jnumcalc::Rect kOdeXEndMinusRect{124, 142, 34, 22};
+constexpr jnumcalc::Rect kOdeXEndPlusRect{162, 142, 34, 22};
+constexpr jnumcalc::Rect kOdeStepsRect{202, 142, 112, 22};
 
 constexpr jnumcalc::Rect num_method_rect(std::size_t idx) noexcept {
     return jnumcalc::Rect{6 + static_cast<int>(idx) * 78, 28, 74, 22};
@@ -226,6 +249,8 @@ void draw_calc_top_screen(
         draw_text(buf, "3ds-Jnumcalc  |  EDIT ROOT FN", 10.0f, 5.0f, 0.48f, kColorText);
     } else if (mode == AppMode::calc_edit) {
         draw_text(buf, "3ds-Jnumcalc  |  EDIT INTEGRAND", 10.0f, 5.0f, 0.48f, kColorText);
+    } else if (mode == AppMode::ode_edit) {
+        draw_text(buf, "3ds-Jnumcalc  |  EDIT y' = f(x,y)", 10.0f, 5.0f, 0.48f, kColorText);
     } else {
         draw_text(buf, "3ds-Jnumcalc  |  SCIENTIFIC", 10.0f, 5.0f, 0.48f, kColorText);
     }
@@ -245,6 +270,9 @@ void draw_calc_top_screen(
     } else if (mode == AppMode::root_edit || mode == AppMode::calc_edit) {
         draw_text(buf, "Use x as variable for f(x)", 200.0f, 70.0f, 0.44f, kColorMuted, C2D_AlignCenter);
         draw_text(buf, "Press = or OK to compute, Cancel to discard", 200.0f, 94.0f, 0.44f, kColorMuted, C2D_AlignCenter);
+    } else if (mode == AppMode::ode_edit) {
+        draw_text(buf, "Use x and y as variables for y' = f(x, y)", 200.0f, 70.0f, 0.44f, kColorMuted, C2D_AlignCenter);
+        draw_text(buf, "Press = or OK to solve ODE, Cancel to discard", 200.0f, 94.0f, 0.44f, kColorMuted, C2D_AlignCenter);
     } else if (state.history_count == 0) {
         draw_text(buf, "History empty - tap keys or press A to evaluate", 200.0f, 84.0f, 0.44f, kColorMuted, C2D_AlignCenter);
     } else {
@@ -309,12 +337,15 @@ void draw_keypad_bottom_screen(
     C2D_SceneBegin(target);
 
     C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, 320.0f, 24.0f, kColorHeader);
-    if (mode == AppMode::graph_edit || mode == AppMode::root_edit || mode == AppMode::calc_edit) {
+    if (mode == AppMode::graph_edit || mode == AppMode::root_edit ||
+        mode == AppMode::calc_edit || mode == AppMode::ode_edit) {
         draw_button(buf, kEditVarXRect, "x", kColorKeyFunc);
         if (mode == AppMode::graph_edit) {
             draw_button(buf, kEditVarARect, "a", kColorKeyFunc);
             draw_button(buf, kEditVarBRect, "b", kColorKeyFunc);
             draw_button(buf, kEditVarCRect, "c", kColorKeyFunc);
+        } else if (mode == AppMode::ode_edit) {
+            draw_button(buf, kEditVarARect, "y", kColorKeyFunc);
         }
         draw_button(buf, kEditCancelRect, "Cancel", kColorKeyAction);
         draw_button(buf, kEditOkRect, "OK", kColorKeyAccent);
@@ -1363,6 +1394,302 @@ void draw_calculus_bottom_screen(
     draw_button(buf, kNumModeViewRect, show_graph ? "View: Info (Y)" : "View: Graph (Y)", kColorKeyToggle);
 }
 
+// ---- Numerics (linear systems) screens ----
+
+void draw_linalg_top_screen(
+    C3D_RenderTarget* target,
+    C2D_TextBuf buf,
+    const jnumcalc::LinearSystem& sys,
+    const jnumcalc::LinearConfig& cfg,
+    const jnumcalc::LinearResult& res,
+    std::size_t sel_r,
+    std::size_t sel_c
+) {
+    C2D_TargetClear(target, kColorBgTop);
+    C2D_SceneBegin(target);
+
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, 400.0f, 24.0f, kColorHeader);
+    char hdr[64];
+    std::snprintf(hdr, sizeof(hdr), "3ds-Jnumcalc  |  LINALG - %s", jnumcalc::linear_method_name(cfg.method));
+    draw_text(buf, hdr, 10.0f, 5.0f, 0.46f, kColorText);
+
+    // Augmented matrix [A | b]
+    C2D_DrawRectSolid(8.0f, 28.0f, 0.0f, 384.0f, 128.0f, kColorEditor);
+    const std::size_t n = sys.n;
+    const float col_w = 368.0f / static_cast<float>(n + 1);
+    for (std::size_t r = 0; r < n; ++r) {
+        const float y = 34.0f + static_cast<float>(r) * 24.0f;
+        for (std::size_t c = 0; c <= n; ++c) {
+            const float x = 16.0f + static_cast<float>(c) * col_w;
+            const bool selected = (r == sel_r && c == sel_c);
+            if (selected) {
+                C2D_DrawRectSolid(x - 3.0f, y - 2.0f, 0.1f, col_w - 4.0f, 20.0f, kColorKeyToggleOn);
+            }
+            if (c == n) {
+                C2D_DrawRectSolid(x - 5.0f, y - 2.0f, 0.1f, 1.0f, 20.0f, kColorBorder);
+            }
+            const double val = (c < n) ? sys.a[r][c] : sys.b[r];
+            char vb[16];
+            jnumcalc::format_number(val, vb, sizeof(vb));
+            draw_text(buf, vb, x, y, 0.42f, selected ? kColorText : ((c == n) ? kColorAccent : kColorMuted));
+        }
+    }
+
+    // Solution panel
+    C2D_DrawRectSolid(8.0f, 160.0f, 0.0f, 384.0f, 74.0f, kColorPanel);
+    if (!res.ok()) {
+        draw_text(buf, jnumcalc::linear_status_message(res.status), 16.0f, 174.0f, 0.48f, kColorError);
+        return;
+    }
+
+    for (std::size_t i = 0; i < res.n; ++i) {
+        const float col_x = 16.0f + static_cast<float>(i % 3) * 126.0f;
+        const float row_y = 166.0f + static_cast<float>(i / 3) * 20.0f;
+        const double val = (res.x[i] == 0.0) ? 0.0 : res.x[i];
+        char item[32];
+        std::snprintf(item, sizeof(item), "x%zu = %.6g", i + 1, val);
+        draw_text(buf, item, col_x, row_y, 0.42f, kColorAccent);
+    }
+
+    char sline2[80];
+    if (cfg.method == jnumcalc::LinearMethod::jacobi || cfg.method == jnumcalc::LinearMethod::gauss_seidel) {
+        std::snprintf(sline2, sizeof(sline2), "||Ax - b|| = %.2e   |   iterations = %zu", res.residual_norm, res.iterations);
+    } else {
+        std::snprintf(sline2, sizeof(sline2), "||Ax - b|| = %.2e", res.residual_norm);
+    }
+    draw_text(buf, sline2, 16.0f, 210.0f, 0.38f, kColorMuted);
+}
+
+void draw_linalg_bottom_screen(
+    C3D_RenderTarget* target,
+    C2D_TextBuf buf,
+    const jnumcalc::LinearSystem& sys,
+    const jnumcalc::LinearConfig& cfg,
+    std::size_t sel_r,
+    std::size_t sel_c
+) {
+    C2D_TargetClear(target, kColorBgBottom);
+    C2D_SceneBegin(target);
+
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, 320.0f, 24.0f, kColorHeader);
+    draw_button(buf, jnumcalc::kTabCalcRect, "CALC", kColorKeyToggle);
+    draw_button(buf, jnumcalc::kTabGraphRect, "GRAPH", kColorKeyToggle);
+    draw_button(buf, jnumcalc::kTabNumRect, "NUM", kColorKeyToggleOn);
+    draw_button(buf, kNumSubModeRect, "Mod:LinAlg", kColorKeyFunc);
+    draw_button(buf, kNumHelpRect, "?", kColorKeyFunc);
+
+    constexpr std::array<const char*, 4> kMethodLabels = {{"Gauss", "LU", "Jacobi", "G-Seid"}};
+    for (std::size_t i = 0; i < 4; ++i) {
+        const bool active = (static_cast<std::size_t>(cfg.method) == i);
+        draw_button(buf, num_method_rect(i), kMethodLabels[i], active ? kColorKeyToggleOn : kColorKeyFunc);
+    }
+
+    draw_button(buf, kLinCellLeftRect, "<", kColorKeyOp);
+    draw_button(buf, kLinCellRightRect, ">", kColorKeyOp);
+    draw_button(buf, kLinCellUpRect, "^", kColorKeyOp);
+    draw_button(buf, kLinCellDownRect, "v", kColorKeyOp);
+
+    char sz_lbl[16];
+    std::snprintf(sz_lbl, sizeof(sz_lbl), "n: %zux%zu", sys.n, sys.n);
+    draw_button(buf, kLinSizeRect, sz_lbl, kColorKeyFunc);
+
+    C2D_DrawRectSolid(6.0f, 92.0f, 0.0f, 174.0f, 28.0f, kColorEditor);
+    const double val = (sel_c < sys.n) ? sys.a[sel_r][sel_c] : sys.b[sel_r];
+    char vb[16];
+    jnumcalc::format_number(val, vb, sizeof(vb));
+    char cell_lbl[40];
+    if (sel_c < sys.n) {
+        std::snprintf(cell_lbl, sizeof(cell_lbl), "A[%zu,%zu] = %s", sel_r + 1, sel_c + 1, vb);
+    } else {
+        std::snprintf(cell_lbl, sizeof(cell_lbl), "b[%zu] = %s", sel_r + 1, vb);
+    }
+    draw_text(buf, cell_lbl, 12.0f, 98.0f, 0.44f, kColorText);
+    draw_button(buf, kLinValMinusRect, "-", kColorKeyOp);
+    draw_button(buf, kLinValPlusRect, "+", kColorKeyOp);
+
+    draw_text(buf, "D-Pad: select cell   |   Hold L: 0.1 step", 160.0f, 140.0f, 0.38f, kColorMuted, C2D_AlignCenter);
+
+    draw_button(buf, kNumSolveRect, "Solve (A)", kColorKeyAccent);
+    draw_button(buf, kNumModeViewRect, "Reset (X)", kColorKeyAction);
+}
+
+// ---- Numerics (ODEs) screens ----
+
+void draw_ode_top_screen(
+    C3D_RenderTarget* target,
+    C2D_TextBuf buf,
+    const jnumcalc::OdeConfig& cfg,
+    const jnumcalc::OdeResult& res,
+    bool show_graph,
+    std::size_t scroll
+) {
+    C2D_TargetClear(target, kColorBgTop);
+    C2D_SceneBegin(target);
+
+    if (show_graph && res.ok() && res.count >= 2) {
+        jnumcalc::GraphCamera cam{};
+        double min_x = res.points[0].x;
+        double max_x = res.points[0].x;
+        double min_y = res.points[0].y;
+        double max_y = res.points[0].y;
+        for (std::size_t i = 1; i < res.count; ++i) {
+            min_x = std::min(min_x, res.points[i].x);
+            max_x = std::max(max_x, res.points[i].x);
+            min_y = std::min(min_y, res.points[i].y);
+            max_y = std::max(max_y, res.points[i].y);
+        }
+        const double span_x = std::max(2.0, (max_x - min_x) * 1.25);
+        const double span_y = std::max(2.0, (max_y - min_y) * 1.35);
+        cam.center_x = 0.5 * (min_x + max_x);
+        cam.center_y = 0.5 * (min_y + max_y);
+        cam.scale_x = std::clamp(static_cast<double>(jnumcalc::kGraphWidth) / span_x, 2.0, 400.0);
+        cam.scale_y = std::clamp(static_cast<double>(jnumcalc::kGraphHeight - 24) / span_y, 2.0, 400.0);
+
+        const float ax = static_cast<float>(cam.world_to_screen_x(0.0));
+        const float ay = static_cast<float>(cam.world_to_screen_y(0.0));
+        if (ax >= 0.0f && ax <= 400.0f) {
+            C2D_DrawLine(ax, 22.0f, kColorAxis, ax, 240.0f, kColorAxis, 1.5f, 0.1f);
+        }
+        if (ay >= 22.0f && ay <= 240.0f) {
+            C2D_DrawLine(0.0f, ay, kColorAxis, 400.0f, ay, kColorAxis, 1.5f, 0.1f);
+        }
+
+        for (std::size_t i = 1; i < res.count; ++i) {
+            const float x0 = static_cast<float>(cam.world_to_screen_x(res.points[i - 1].x));
+            const float y0 = static_cast<float>(cam.world_to_screen_y(res.points[i - 1].y));
+            const float x1 = static_cast<float>(cam.world_to_screen_x(res.points[i].x));
+            const float y1 = static_cast<float>(cam.world_to_screen_y(res.points[i].y));
+            C2D_DrawLine(x0, y0, kFnColors[2], x1, y1, kFnColors[2], 2.0f, 0.3f);
+            C2D_DrawRectSolid(x1 - 1.5f, y1 - 1.5f, 0.4f, 3.0f, 3.0f, kFnColors[3]);
+        }
+
+        C2D_DrawRectSolid(0.0f, 0.0f, 0.6f, 400.0f, 22.0f, kColorHeader);
+        char xb[16];
+        char yb[20];
+        const auto& last = res.points[res.count - 1];
+        jnumcalc::format_number(last.x, xb, sizeof(xb));
+        jnumcalc::format_number(last.y, yb, sizeof(yb));
+        char hdr[80];
+        std::snprintf(hdr, sizeof(hdr), "%s  |  y(%s) = %s", jnumcalc::ode_method_name(cfg.method), xb, yb);
+        draw_text(buf, hdr, 10.0f, 4.0f, 0.42f, kColorAccent);
+        return;
+    }
+
+    // Table view
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, 400.0f, 24.0f, kColorHeader);
+    char hdr[64];
+    std::snprintf(hdr, sizeof(hdr), "3ds-Jnumcalc  |  ODE - %s", jnumcalc::ode_method_name(cfg.method));
+    draw_text(buf, hdr, 10.0f, 5.0f, 0.46f, kColorText);
+
+    C2D_DrawRectSolid(8.0f, 28.0f, 0.0f, 384.0f, 28.0f, kColorPanel);
+    if (res.ok() && res.count > 0) {
+        char xb[16];
+        char yb[20];
+        const auto& last = res.points[res.count - 1];
+        jnumcalc::format_number(last.x, xb, sizeof(xb));
+        jnumcalc::format_number(last.y, yb, sizeof(yb));
+        char sum[72];
+        std::snprintf(sum, sizeof(sum), "y(%s) = %s   (%zu steps)", xb, yb, res.count - 1);
+        draw_text(buf, sum, 16.0f, 34.0f, 0.46f, kColorAccent);
+    } else {
+        draw_text(buf, jnumcalc::ode_status_message(res.status), 16.0f, 34.0f, 0.46f, kColorError);
+    }
+
+    C2D_DrawRectSolid(8.0f, 60.0f, 0.0f, 384.0f, 172.0f, kColorEditor);
+    C2D_DrawRectSolid(8.0f, 60.0f, 0.1f, 384.0f, 20.0f, kColorHeader);
+    draw_text(buf, "step", 18.0f, 63.0f, 0.40f, kColorMuted);
+    draw_text(buf, "x_i", 100.0f, 63.0f, 0.40f, kColorMuted);
+    draw_text(buf, "y_i", 240.0f, 63.0f, 0.40f, kColorMuted);
+
+    constexpr std::size_t kVisibleRows = 7;
+    if (res.count > 0) {
+        const std::size_t start = std::min(scroll, (res.count > kVisibleRows) ? (res.count - kVisibleRows) : 0);
+        const std::size_t end = std::min(res.count, start + kVisibleRows);
+        for (std::size_t i = start; i < end; ++i) {
+            const float y = 84.0f + static_cast<float>(i - start) * 20.0f;
+            char ib[12];
+            char xb[20];
+            char yb[24];
+            std::snprintf(ib, sizeof(ib), "%zu", i);
+            jnumcalc::format_number(res.points[i].x, xb, sizeof(xb));
+            jnumcalc::format_number(res.points[i].y, yb, sizeof(yb));
+            draw_text(buf, ib, 18.0f, y, 0.40f, kColorMuted);
+            draw_text(buf, xb, 100.0f, y, 0.40f, kColorText);
+            draw_text(buf, yb, 240.0f, y, 0.40f, kColorAccent);
+        }
+    }
+}
+
+void draw_ode_bottom_screen(
+    C3D_RenderTarget* target,
+    C2D_TextBuf buf,
+    const jnumcalc::GraphFunction& fn,
+    const jnumcalc::OdeConfig& cfg,
+    bool show_graph
+) {
+    C2D_TargetClear(target, kColorBgBottom);
+    C2D_SceneBegin(target);
+
+    C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, 320.0f, 24.0f, kColorHeader);
+    draw_button(buf, jnumcalc::kTabCalcRect, "CALC", kColorKeyToggle);
+    draw_button(buf, jnumcalc::kTabGraphRect, "GRAPH", kColorKeyToggle);
+    draw_button(buf, jnumcalc::kTabNumRect, "NUM", kColorKeyToggleOn);
+    draw_button(buf, kNumSubModeRect, "Mod:ODE", kColorKeyFunc);
+    draw_button(buf, kNumViewToggleRect, show_graph ? "Table" : "Graph", kColorKeyToggle);
+    draw_button(buf, kNumHelpRect, "?", kColorKeyFunc);
+
+    constexpr std::array<const char*, 3> kMethodLabels = {{"Euler", "Heun", "RK4"}};
+    for (std::size_t i = 0; i < 3; ++i) {
+        const bool active = (static_cast<std::size_t>(cfg.method) == i);
+        draw_button(buf, ode_method_rect(i), kMethodLabels[i], active ? kColorKeyToggleOn : kColorKeyFunc);
+    }
+
+    C2D_DrawRectSolid(6.0f, 56.0f, 0.0f, 254.0f, 22.0f, kColorPanel);
+    char fn_line[72];
+    if (fn.error != jnumcalc::EvalError::none) {
+        std::snprintf(fn_line, sizeof(fn_line), "y': %s", jnumcalc::error_message(fn.error));
+    } else {
+        std::snprintf(fn_line, sizeof(fn_line), "y' = %.24s", fn.expr.data());
+    }
+    draw_text(buf, fn_line, 12.0f, 60.0f, 0.42f, (fn.error != jnumcalc::EvalError::none) ? kColorError : kColorText);
+    draw_button(buf, kNumEditRect, "Edit", kColorKeyFunc);
+
+    char xb[16];
+    char yb[16];
+    char eb[16];
+    jnumcalc::format_number(cfg.x0, xb, sizeof(xb));
+    jnumcalc::format_number(cfg.y0, yb, sizeof(yb));
+    jnumcalc::format_number(cfg.x_end, eb, sizeof(eb));
+
+    C2D_DrawRectSolid(6.0f, 86.0f, 0.0f, 176.0f, 22.0f, kColorEditor);
+    char x0_line[32];
+    std::snprintf(x0_line, sizeof(x0_line), "x0 = %s", xb);
+    draw_text(buf, x0_line, 12.0f, 90.0f, 0.44f, kColorText);
+    draw_button(buf, kNumAMinusRect, "-", kColorKeyOp);
+    draw_button(buf, kNumAPlusRect, "+", kColorKeyOp);
+
+    C2D_DrawRectSolid(6.0f, 114.0f, 0.0f, 176.0f, 22.0f, kColorEditor);
+    char y0_line[32];
+    std::snprintf(y0_line, sizeof(y0_line), "y0 = %s", yb);
+    draw_text(buf, y0_line, 12.0f, 118.0f, 0.44f, kColorText);
+    draw_button(buf, kNumBMinusRect, "-", kColorKeyOp);
+    draw_button(buf, kNumBPlusRect, "+", kColorKeyOp);
+
+    C2D_DrawRectSolid(6.0f, 142.0f, 0.0f, 114.0f, 22.0f, kColorEditor);
+    char xe_line[32];
+    std::snprintf(xe_line, sizeof(xe_line), "end=%s", eb);
+    draw_text(buf, xe_line, 12.0f, 146.0f, 0.42f, kColorAccent);
+    draw_button(buf, kOdeXEndMinusRect, "-", kColorKeyOp);
+    draw_button(buf, kOdeXEndPlusRect, "+", kColorKeyOp);
+
+    char st_lbl[24];
+    std::snprintf(st_lbl, sizeof(st_lbl), "steps: %zu", cfg.steps);
+    draw_button(buf, kOdeStepsRect, st_lbl, kColorKeyFunc);
+
+    draw_button(buf, kNumSolveRect, "Solve (A)", kColorKeyAccent);
+    draw_button(buf, kNumModeViewRect, show_graph ? "View: Table (Y)" : "View: Graph (Y)", kColorKeyToggle);
+}
+
 } // namespace
 
 int main() {
@@ -1450,6 +1777,48 @@ int main() {
     compile_fn_into(calc_fn, "x^2");
     run_calculus();
 
+    static jnumcalc::LinearSystem lin_sys{};
+    static jnumcalc::LinearConfig lin_cfg{};
+    static jnumcalc::LinearResult lin_res{};
+    std::size_t lin_row = 0;
+    std::size_t lin_col = 0;
+
+    auto reset_linalg = [&]() {
+        lin_sys = jnumcalc::LinearSystem{};
+        lin_sys.n = 3;
+        lin_sys.a[0][0] = 4.0;  lin_sys.a[0][1] = -1.0; lin_sys.a[0][2] = 0.0;  lin_sys.b[0] = 3.0;
+        lin_sys.a[1][0] = -1.0; lin_sys.a[1][1] = 4.0;  lin_sys.a[1][2] = -1.0; lin_sys.b[1] = 2.0;
+        lin_sys.a[2][0] = 0.0;  lin_sys.a[2][1] = -1.0; lin_sys.a[2][2] = 4.0;  lin_sys.b[2] = 3.0;
+        lin_row = 0;
+        lin_col = 0;
+    };
+
+    auto run_linalg = [&]() {
+        lin_res = jnumcalc::solve_linear(lin_sys, lin_cfg);
+    };
+
+    reset_linalg();
+    run_linalg();
+
+    static jnumcalc::GraphFunction ode_fn{};
+    static jnumcalc::OdeConfig ode_cfg{};
+    static jnumcalc::OdeResult ode_res{};
+    bool ode_show_graph = true;
+    std::size_t ode_scroll = 0;
+
+    auto run_ode = [&]() {
+        ode_scroll = 0;
+        if (ode_fn.error != jnumcalc::EvalError::none || ode_fn.compiled.empty()) {
+            ode_res = jnumcalc::OdeResult{};
+            ode_res.status = jnumcalc::OdeStatus::eval_error;
+            return;
+        }
+        ode_res = jnumcalc::solve_ode(ode_fn.compiled, jnumcalc::EvalContext{}, ode_cfg);
+    };
+
+    compile_fn_into(ode_fn, "y");
+    run_ode();
+
     auto set_root_expr = [&](std::string_view expr) {
         const std::size_t len = std::min(expr.size(), jnumcalc::kMaxInputLen);
         for (std::size_t i = 0; i < len; ++i) {
@@ -1504,6 +1873,12 @@ int main() {
         mode = AppMode::numerics;
     };
 
+    auto commit_ode_edit = [&]() {
+        compile_fn_into(ode_fn, std::string_view{edit_calc.input.data(), edit_calc.input_len});
+        run_ode();
+        mode = AppMode::numerics;
+    };
+
     while (aptMainLoop()) {
         hidScanInput();
         const u32 k_down = hidKeysDown();
@@ -1514,7 +1889,7 @@ int main() {
         }
 
         if (mode == AppMode::calculator || mode == AppMode::graph_edit ||
-            mode == AppMode::root_edit || mode == AppMode::calc_edit) {
+            mode == AppMode::root_edit || mode == AppMode::calc_edit || mode == AppMode::ode_edit) {
             jnumcalc::CalculatorState& st = (mode == AppMode::calculator) ? calc : edit_calc;
 
             if (k_down & KEY_TOUCH) {
@@ -1550,6 +1925,8 @@ int main() {
                         jnumcalc::insert_text(edit_calc, "b");
                     } else if (mode == AppMode::graph_edit && kEditVarCRect.contains(touch.px, touch.py)) {
                         jnumcalc::insert_text(edit_calc, "c");
+                    } else if (mode == AppMode::ode_edit && kEditVarARect.contains(touch.px, touch.py)) {
+                        jnumcalc::insert_text(edit_calc, "y");
                     } else if (kEditCancelRect.contains(touch.px, touch.py)) {
                         mode = (mode == AppMode::graph_edit) ? AppMode::grapher : AppMode::numerics;
                     } else if (kEditOkRect.contains(touch.px, touch.py)) {
@@ -1557,8 +1934,10 @@ int main() {
                             commit_graph_edit();
                         } else if (mode == AppMode::root_edit) {
                             commit_root_edit();
-                        } else {
+                        } else if (mode == AppMode::calc_edit) {
                             commit_calc_edit();
+                        } else {
+                            commit_ode_edit();
                         }
                     } else {
                         active_key = jnumcalc::hit_test_key(touch.px, touch.py);
@@ -1573,8 +1952,10 @@ int main() {
                                     commit_graph_edit();
                                 } else if (mode == AppMode::root_edit) {
                                     commit_root_edit();
-                                } else {
+                                } else if (mode == AppMode::calc_edit) {
                                     commit_calc_edit();
+                                } else {
+                                    commit_ode_edit();
                                 }
                             } else {
                                 jnumcalc::press_key(edit_calc, static_cast<std::size_t>(active_key));
@@ -1611,8 +1992,10 @@ int main() {
                         commit_graph_edit();
                     } else if (mode == AppMode::root_edit) {
                         commit_root_edit();
-                    } else {
+                    } else if (mode == AppMode::calc_edit) {
                         commit_calc_edit();
+                    } else {
+                        commit_ode_edit();
                     }
                 }
             }
@@ -1930,7 +2313,7 @@ int main() {
                 if (k_down & KEY_Y) {
                     interp_show_graph = !interp_show_graph;
                 }
-            } else {
+            } else if (num_sub == NumSubMode::calculus) {
                 // NumSubMode::calculus
                 if (k_down & KEY_TOUCH) {
                     touchPosition touch{};
@@ -1940,7 +2323,7 @@ int main() {
                     } else if (jnumcalc::kTabGraphRect.contains(touch.px, touch.py)) {
                         mode = AppMode::grapher;
                     } else if (kNumSubModeRect.contains(touch.px, touch.py)) {
-                        num_sub = NumSubMode::roots;
+                        num_sub = NumSubMode::linalg;
                     } else if (kNumViewToggleRect.contains(touch.px, touch.py) ||
                                kNumModeViewRect.contains(touch.px, touch.py)) {
                         calc_show_graph = !calc_show_graph;
@@ -2005,6 +2388,166 @@ int main() {
                 if (k_down & KEY_Y) {
                     calc_show_graph = !calc_show_graph;
                 }
+            } else if (num_sub == NumSubMode::linalg) {
+                // NumSubMode::linalg
+                auto adjust_cell = [&](double delta) {
+                    if (lin_col < lin_sys.n) {
+                        lin_sys.a[lin_row][lin_col] += delta;
+                    } else {
+                        lin_sys.b[lin_row] += delta;
+                    }
+                    run_linalg();
+                };
+
+                if (k_down & KEY_TOUCH) {
+                    touchPosition touch{};
+                    hidTouchRead(&touch);
+                    if (jnumcalc::kTabCalcRect.contains(touch.px, touch.py)) {
+                        mode = AppMode::calculator;
+                    } else if (jnumcalc::kTabGraphRect.contains(touch.px, touch.py)) {
+                        mode = AppMode::grapher;
+                    } else if (kNumSubModeRect.contains(touch.px, touch.py)) {
+                        num_sub = NumSubMode::ode;
+                    } else if (kNumHelpRect.contains(touch.px, touch.py)) {
+                        return_mode = AppMode::numerics;
+                        help_page = 3;
+                        mode = AppMode::help;
+                    } else if (kLinCellLeftRect.contains(touch.px, touch.py)) {
+                        lin_col = (lin_col + lin_sys.n) % (lin_sys.n + 1);
+                    } else if (kLinCellRightRect.contains(touch.px, touch.py)) {
+                        lin_col = (lin_col + 1) % (lin_sys.n + 1);
+                    } else if (kLinCellUpRect.contains(touch.px, touch.py)) {
+                        lin_row = (lin_row + lin_sys.n - 1) % lin_sys.n;
+                    } else if (kLinCellDownRect.contains(touch.px, touch.py)) {
+                        lin_row = (lin_row + 1) % lin_sys.n;
+                    } else if (kLinSizeRect.contains(touch.px, touch.py)) {
+                        lin_sys.n = (lin_sys.n < jnumcalc::kMaxMatrixSize) ? (lin_sys.n + 1) : 2;
+                        for (std::size_t i = 0; i < lin_sys.n; ++i) {
+                            if (lin_sys.a[i][i] == 0.0) {
+                                lin_sys.a[i][i] = 1.0;
+                            }
+                        }
+                        lin_row = std::min(lin_row, lin_sys.n - 1);
+                        lin_col = std::min(lin_col, lin_sys.n);
+                        run_linalg();
+                    } else if (kLinValMinusRect.contains(touch.px, touch.py)) {
+                        adjust_cell(-step_delta);
+                    } else if (kLinValPlusRect.contains(touch.px, touch.py)) {
+                        adjust_cell(step_delta);
+                    } else if (kNumSolveRect.contains(touch.px, touch.py)) {
+                        run_linalg();
+                    } else if (kNumModeViewRect.contains(touch.px, touch.py)) {
+                        reset_linalg();
+                        run_linalg();
+                    } else {
+                        for (std::size_t i = 0; i < 4; ++i) {
+                            if (num_method_rect(i).contains(touch.px, touch.py)) {
+                                lin_cfg.method = static_cast<jnumcalc::LinearMethod>(i);
+                                run_linalg();
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (k_down & KEY_DLEFT) {
+                    lin_col = (lin_col + lin_sys.n) % (lin_sys.n + 1);
+                }
+                if (k_down & KEY_DRIGHT) {
+                    lin_col = (lin_col + 1) % (lin_sys.n + 1);
+                }
+                if (k_down & KEY_DUP) {
+                    lin_row = (lin_row + lin_sys.n - 1) % lin_sys.n;
+                }
+                if (k_down & KEY_DDOWN) {
+                    lin_row = (lin_row + 1) % lin_sys.n;
+                }
+                if (k_down & KEY_A) {
+                    run_linalg();
+                }
+                if (k_down & KEY_X) {
+                    reset_linalg();
+                    run_linalg();
+                }
+            } else {
+                // NumSubMode::ode
+                if (k_down & KEY_TOUCH) {
+                    touchPosition touch{};
+                    hidTouchRead(&touch);
+                    if (jnumcalc::kTabCalcRect.contains(touch.px, touch.py)) {
+                        mode = AppMode::calculator;
+                    } else if (jnumcalc::kTabGraphRect.contains(touch.px, touch.py)) {
+                        mode = AppMode::grapher;
+                    } else if (kNumSubModeRect.contains(touch.px, touch.py)) {
+                        num_sub = NumSubMode::roots;
+                    } else if (kNumViewToggleRect.contains(touch.px, touch.py) ||
+                               kNumModeViewRect.contains(touch.px, touch.py)) {
+                        ode_show_graph = !ode_show_graph;
+                    } else if (kNumHelpRect.contains(touch.px, touch.py)) {
+                        return_mode = AppMode::numerics;
+                        help_page = 3;
+                        mode = AppMode::help;
+                    } else if (kNumEditRect.contains(touch.px, touch.py)) {
+                        jnumcalc::clear_input(edit_calc);
+                        edit_calc.degrees = false;
+                        jnumcalc::insert_text(edit_calc, ode_fn.expr.data());
+                        mode = AppMode::ode_edit;
+                    } else if (kNumAMinusRect.contains(touch.px, touch.py)) {
+                        ode_cfg.x0 -= step_delta;
+                        run_ode();
+                    } else if (kNumAPlusRect.contains(touch.px, touch.py)) {
+                        ode_cfg.x0 += step_delta;
+                        run_ode();
+                    } else if (kNumBMinusRect.contains(touch.px, touch.py)) {
+                        ode_cfg.y0 -= step_delta;
+                        run_ode();
+                    } else if (kNumBPlusRect.contains(touch.px, touch.py)) {
+                        ode_cfg.y0 += step_delta;
+                        run_ode();
+                    } else if (kOdeXEndMinusRect.contains(touch.px, touch.py)) {
+                        ode_cfg.x_end -= step_delta;
+                        run_ode();
+                    } else if (kOdeXEndPlusRect.contains(touch.px, touch.py)) {
+                        ode_cfg.x_end += step_delta;
+                        run_ode();
+                    } else if (kOdeStepsRect.contains(touch.px, touch.py)) {
+                        if (ode_cfg.steps < 20) {
+                            ode_cfg.steps = 20;
+                        } else if (ode_cfg.steps < 40) {
+                            ode_cfg.steps = 40;
+                        } else if (ode_cfg.steps < 80) {
+                            ode_cfg.steps = 80;
+                        } else {
+                            ode_cfg.steps = 10;
+                        }
+                        run_ode();
+                    } else if (kNumSolveRect.contains(touch.px, touch.py)) {
+                        run_ode();
+                    } else {
+                        for (std::size_t i = 0; i < 3; ++i) {
+                            if (ode_method_rect(i).contains(touch.px, touch.py)) {
+                                ode_cfg.method = static_cast<jnumcalc::OdeMethod>(i);
+                                run_ode();
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (k_down & KEY_DUP) {
+                    if (ode_scroll > 0) {
+                        --ode_scroll;
+                    }
+                }
+                if (k_down & KEY_DDOWN) {
+                    if (ode_res.count > 7 && ode_scroll + 7 < ode_res.count) {
+                        ++ode_scroll;
+                    }
+                }
+                if (k_down & KEY_A) {
+                    run_ode();
+                }
+                if (k_down & KEY_Y) {
+                    ode_show_graph = !ode_show_graph;
+                }
             }
         }
 
@@ -2056,9 +2599,15 @@ int main() {
                     interp_eval_x,
                     interp_show_graph
                 );
-            } else {
+            } else if (num_sub == NumSubMode::calculus) {
                 draw_calculus_top_screen(top, text_buf, calc_fn, int_cfg, int_res, diff_res, calc_x0, calc_show_graph);
                 draw_calculus_bottom_screen(bottom, text_buf, calc_fn, int_cfg, calc_x0, calc_show_graph);
+            } else if (num_sub == NumSubMode::linalg) {
+                draw_linalg_top_screen(top, text_buf, lin_sys, lin_cfg, lin_res, lin_row, lin_col);
+                draw_linalg_bottom_screen(bottom, text_buf, lin_sys, lin_cfg, lin_row, lin_col);
+            } else {
+                draw_ode_top_screen(top, text_buf, ode_cfg, ode_res, ode_show_graph, ode_scroll);
+                draw_ode_bottom_screen(bottom, text_buf, ode_fn, ode_cfg, ode_show_graph);
             }
         } else {
             const jnumcalc::CalculatorState& st = (mode == AppMode::calculator) ? calc : edit_calc;

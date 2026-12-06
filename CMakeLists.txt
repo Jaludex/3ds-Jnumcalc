@@ -27,6 +27,8 @@ add_library(jnumcalc_core STATIC
     src/core/roots.cpp
     src/core/interp.cpp
     src/core/calculus.cpp
+    src/core/linalg.cpp
+    src/core/ode.cpp
 )
 target_include_directories(jnumcalc_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -104,4 +106,16 @@ else()
     )
     target_link_libraries(test_calculus PRIVATE jnumcalc_core)
     add_test(NAME calculus COMMAND test_calculus)
+
+    add_executable(test_linalg
+        tests/test_linalg.cpp
+    )
+    target_link_libraries(test_linalg PRIVATE jnumcalc_core)
+    add_test(NAME linalg COMMAND test_linalg)
+
+    add_executable(test_ode
+        tests/test_ode.cpp
+    )
+    target_link_libraries(test_ode PRIVATE jnumcalc_core)
+    add_test(NAME ode COMMAND test_ode)
 endif()
