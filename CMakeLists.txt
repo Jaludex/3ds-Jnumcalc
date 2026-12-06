@@ -26,6 +26,7 @@ add_library(jnumcalc_core STATIC
     src/core/eval.cpp
     src/core/roots.cpp
     src/core/interp.cpp
+    src/core/calculus.cpp
 )
 target_include_directories(jnumcalc_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -97,4 +98,10 @@ else()
     )
     target_link_libraries(test_interp PRIVATE jnumcalc_core)
     add_test(NAME interp COMMAND test_interp)
+
+    add_executable(test_calculus
+        tests/test_calculus.cpp
+    )
+    target_link_libraries(test_calculus PRIVATE jnumcalc_core)
+    add_test(NAME calculus COMMAND test_calculus)
 endif()
