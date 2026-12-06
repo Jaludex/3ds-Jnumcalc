@@ -89,7 +89,7 @@ inline constexpr std::array<HelpPage, kHelpPageCount> kHelpPages = {{
     {
         "Credits & About",
         {{
-            "3ds-Jnumcalc  -  v0.1.0",
+            "3ds-Jnumcalc  -  v1.0.0",
             "Created by Jaludex",
             "Built with devkitARM, libctru, citro2d & citro3d",
             "Inspired by Desmos & classic scientific calculators",

@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  host-tests:
+    name: Host tests (Linux + sanitizers)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake --preset host-san
+
+      - name: Build
+        run: cmake --build --preset host-san --parallel
+
+      - name: Run unit tests
+        run: ctest --preset host-san
+
+  release-3ds:
+    name: Build & Publish 3DS Release (.3dsx + .cia)
+    needs: host-tests
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ensure build and CIA tools
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends cmake curl unzip tar ca-certificates
+          if ! command -v arm-none-eabi-pkg-config >/dev/null 2>&1; then
+            dkp-pacman -Sy --noconfirm 3ds-pkg-config
+          fi
+          mkdir -p /tmp/cia-tools
+          curl -sSL "https://github.com/jakcron/Project_CTR/releases/download/makerom-v0.19.0/makerom-v0.19.0-ubuntu_x86_64.zip" -o /tmp/cia-tools/makerom.zip
+          unzip -o /tmp/cia-tools/makerom.zip -d /tmp/cia-tools
+          curl -sSL "https://github.com/carstene1ns/3ds-bannertool/releases/download/1.2.3/bannertool-1.2.3-linux.tar.gz" -o /tmp/cia-tools/bannertool.tar.gz
+          tar -xzf /tmp/cia-tools/bannertool.tar.gz -C /tmp/cia-tools
+          find /tmp/cia-tools -type f \( -name makerom -o -name bannertool \) -exec install -m 0755 {} /usr/local/bin/ \;
+          rm -rf /tmp/cia-tools
+
+      - name: Configure
+        run: cmake --preset 3ds
+
+      - name: Build .3dsx and .cia
+        run: cmake --build --preset 3ds --parallel
+
+      - name: Prepare versioned release artifacts
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          cp build-3ds/3ds-Jnumcalc.3dsx "dist/3ds-Jnumcalc-${VERSION}-3ds.3dsx"
+          cp build-3ds/3ds-Jnumcalc.cia "dist/3ds-Jnumcalc-${VERSION}-3ds.cia"
+          (cd dist && sha256sum "3ds-Jnumcalc-${VERSION}-3ds.3dsx" "3ds-Jnumcalc-${VERSION}-3ds.cia" > SHA256SUMS.txt)
+          awk -v ver="$VERSION" '
+            $0 ~ "^## \\[" ver "\\]" { in_sec = 1; next }
+            in_sec && /^## \[/ { exit }
+            in_sec { print }
+          ' CHANGELOG.md > dist/RELEASE_NOTES.md
+          if [ ! -s dist/RELEASE_NOTES.md ]; then
+            echo "Release ${GITHUB_REF_NAME} for Nintendo 3DS (.3dsx and .cia)." > dist/RELEASE_NOTES.md
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "${{ github.ref_name }}"
+          body_path: dist/RELEASE_NOTES.md
+          files: |
+            dist/3ds-Jnumcalc-*-3ds.3dsx
+            dist/3ds-Jnumcalc-*-3ds.cia
+            dist/SHA256SUMS.txt

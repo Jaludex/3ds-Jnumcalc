@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06
+
 ### Added
 - Portable `double`-precision C++20 expression compiler and evaluator (`-fno-exceptions -fno-rtti`) supporting scientific functions, `logb(base, x)`, implicit multiplication, constants (`pi`, `e`), `Ans`, and degree/radian angle modes.
 - Dual-screen **Scientific Calculator** mode (`CALC`) with 7x5 touch keypad, `2nd` function layer, scrollable history, cursor editor, and `S<=>D` exact fraction/decimal toggle.
@@ -18,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Linear systems (`2x2..5x5`): Gaussian elimination with partial pivoting, LU (`PA = LU`), Jacobi, and Gauss-Seidel.
   - Ordinary differential equations (`y' = f(x, y)`): Euler, Heun (RK2), and Runge-Kutta 4 (RK4) with trajectory plotting and step table.
 - Paginated **Help & Credits** viewer (`?`) covering controls, syntax, root-finding parameters, and project credits.
-- Custom Nintendo 3DS icon, Home Menu banner/audio (`assets/`), `meta/cia.rsf`, and optional `.cia` packaging alongside `.3dsx`.
+- Custom Nintendo 3DS icon, Home Menu banner/audio (`assets/`), `meta/cia.rsf`, `.cia` packaging alongside `.3dsx`, and automated CI/Release GitHub workflows.
 
-[Unreleased]: https://github.com/Jaludex/3ds-Jnumcalc/commits/develop
+[Unreleased]: https://github.com/Jaludex/3ds-Jnumcalc/compare/v1.0.0...develop
+[1.0.0]: https://github.com/Jaludex/3ds-Jnumcalc/releases/tag/v1.0.0

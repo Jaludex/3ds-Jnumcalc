@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(3ds-Jnumcalc VERSION 0.1.0 LANGUAGES CXX)
+project(3ds-Jnumcalc VERSION 1.0.0 LANGUAGES CXX)
 
 option(JNUMCALC_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer on host builds" OFF)
 
