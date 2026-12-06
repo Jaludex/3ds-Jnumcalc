@@ -13,16 +13,30 @@
 
 ## Descripción
 
-`3ds-Jnumcalc` es una aplicación homebrew para Nintendo 3DS escrita en C++20 y `citro2d` pensada para poner en práctica métodos numéricos universitarios aprovechando las dos pantallas de la consola:
+`3ds-Jnumcalc` es una aplicación homebrew para Nintendo 3DS escrita en C++20 y `citro2d` para cálculo científico, graficación interactiva y métodos numéricos aprovechando las dos pantallas de la consola:
 
-- **Calculadora científica:** calculadora estilo escolar con teclado táctil e historial de expresiones.
-- **Graficadora interactiva:** trazado 2D inspirado en Desmos en la pantalla superior (`400x240`), con desplazamiento/zoom táctil y sliders de parámetros en tiempo real en la pantalla inferior (`320x240`).
-- **Métodos numéricos:** búsqueda de raíces, interpolación, integración numérica, sistemas lineales y resolución de EDOs sobre un motor C++20 portable en `double`, verificable en PC.
+- **Calculadora científica (`CALC`):** teclado táctil 7×5 con capa `2nd`, `logb(base, x)`, `Ans`, modo `RAD/DEG`, historial desplazable y botón `S<=>D` para alternar entre fracción exacta y decimal.
+- **Graficadora interactiva (`GRAPH`):** trazado 2D estilo Desmos en pantalla superior (`400x240`) con hasta 4 funciones simultáneas (`f1..f4`), sliders en vivo `a`/`b`/`c`, pan/zoom táctil o con Circle Pad, detección de discontinuidades y cursor `Trace`.
+- **Suite de métodos numéricos (`NUM`):**
+  - **Raíces:** Bisección, Punto Fijo, Newton-Raphson y Secante (tabla de iteraciones + gráfica).
+  - **Interpolación y ajuste:** Lagrange, diferencias divididas de Newton, splines cúbicos naturales y mínimos cuadrados polinomiales (`R^2`, `RMSE`).
+  - **Derivación e integración:** Trapecio, Simpson 1/3 y 3/8, Romberg y cuadratura de Gauss-Legendre (área sombreada + recta tangente).
+  - **Sistemas lineales (`2×2..5×5`):** Eliminación Gaussiana con pivoteo parcial, LU (`PA = LU`), Jacobi y Gauss-Seidel.
+  - **EDOs (`y' = f(x, y)`):** Euler, Heun (RK2) y Runge-Kutta 4 (RK4) con gráfica de trayectoria y tabla de pasos.
+- **Ayuda y Créditos (`?`):** guía integrada de 6 páginas con controles, sintaxis, parámetros y créditos.
+
+## Controles rápidos
+
+- **Pestañas inferiores:** `CALC`, `GRAPH`, `NUM`, `S<=>D` (`SELECT`) y `?` (Ayuda y Créditos).
+- **Calculadora:** `A` evaluar, `B` borrar, `X` limpiar, `Y` `RAD/DEG`, `L/R` capa `2nd`, `D-Pad` cursor/historial, `START` salir.
+- **Graficadora:** arrastra el pad inferior o usa `Circle Pad`/`D-Pad` para mover, `L/R` zoom, `X` restablecer vista, `Y` `Trace`, `A` cambiar función activa.
+- **Métodos numéricos (`NUM`):** toca `Mod:...` para ciclar `Roots -> Interp -> Calc -> LinAlg -> ODE`, mantén `L` para paso fino de `0.1`, `A` resolver/calcular, `Y` alternar entre Gráfica y Tabla/Info.
 
 ## Requisitos
 
 - **Tests en PC (Linux):** CMake `>= 3.21` y compilador C++20 (`g++` o `clang++`).
-- **Compilación para Nintendo 3DS:** [devkitPro](https://devkitpro.org/) con `3ds-dev` (`devkitARM`, `libctru`, `citro2d`, `citro3d`, `3ds-pkg-config` y `/opt/devkitpro/cmake/3DS.cmake`), con la variable de entorno `DEVKITPRO` configurada.
+- **Nintendo 3DS (`.3dsx`):** [devkitPro](https://devkitpro.org/) con `3ds-dev` (`devkitARM`, `libctru`, `citro2d`, `citro3d`, `3ds-pkg-config` y `/opt/devkitpro/cmake/3DS.cmake`), con `DEVKITPRO` configurado en el entorno.
+- **Empaquetado `.cia` opcional:** `makerom` ([Project_CTR](https://github.com/jakcron/Project_CTR/releases)) y `bannertool` ([3ds-bannertool](https://github.com/carstene1ns/3ds-bannertool/releases)) en `PATH` (p. ej. `~/.local/bin`). Si faltan, CMake omite `.cia` y compila `.3dsx` normalmente.
 
 ## Compilación y pruebas
 
@@ -36,20 +50,22 @@ ctest --preset host
 
 Si tienes `libasan` y `libubsan` instalados, también puedes ejecutar el preset con sanitizers (`host-san`).
 
-### Nintendo 3DS (`.3dsx`)
+### Nintendo 3DS (`.3dsx` y `.cia` opcional)
 
 ```bash
 cmake --preset 3ds
 cmake --build --preset 3ds
 ```
 
-El binario se genera en `build-3ds/3ds-Jnumcalc.3dsx`. Cópialo a `/3ds/3ds-Jnumcalc/` en tu tarjeta SD y ejecútalo desde el Homebrew Launcher (o en un emulador como Azahar / Citra).
+Los artefactos se generan en `build-3ds/3ds-Jnumcalc.3dsx` (para Homebrew Launcher / Azahar) y `build-3ds/3ds-Jnumcalc.cia` (cuando `makerom` y `bannertool` están instalados).
 
 ## Estructura del proyecto
 
-- `src/core/` — Motor numérico portable en C++20 (precisión `double`, `-fno-exceptions -fno-rtti`, sin dependencias de 3DS).
-- `src/3ds/` — Interfaz de Nintendo 3DS con `libctru` y `citro2d`.
-- `tests/` — Tests unitarios en host ejecutados con CTest.
+- `src/core/` — Motor matemático y de métodos numéricos portable en C++20 (`eval`, `roots`, `interp`, `calculus`, `linalg`, `ode`).
+- `src/app/` — Estado y layouts portables (`calculator`, `grapher`, `help`).
+- `src/3ds/` — Interfaz dual-screen de Nintendo 3DS con `libctru` y `citro2d`.
+- `assets/` y `meta/` — Ícono `48x48`, banner `256x128`, audio WAV `22050 Hz` y `cia.rsf`.
+- `tests/` — Suites unitarias en host ejecutadas con CTest (`8` suites).
 
 ## Licencia
 

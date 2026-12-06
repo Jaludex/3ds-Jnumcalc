@@ -24,29 +24,41 @@ jobs:
         run: ctest --preset host-san
 
   build-3ds:
-    name: Nintendo 3DS (.3dsx)
+    name: Nintendo 3DS (.3dsx + .cia)
     runs-on: ubuntu-latest
     container:
-      # shortcut: using latest tag until first release pins a dated devkitarm image digest
+      # shortcut: using latest tag until container digest pinning is configured
       image: devkitpro/devkitarm:latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Ensure CMake and 3DS pkg-config
+      - name: Ensure build and CIA tools
         run: |
-          if ! command -v cmake >/dev/null 2>&1; then
-            apt-get update && apt-get install -y --no-install-recommends cmake
-          fi
-          if ! command -v arm-none-eabi-pkg-config >/dev/null 2>&1; then
+          apt-get update && apt-get install -y --no-install-recommends build-essential cmake curl unzip tar ca-certificates
+          if [ ! -x "${DEVKITPRO}/portlibs/3ds/bin/arm-none-eabi-pkg-config" ]; then
             dkp-pacman -Sy --noconfirm 3ds-pkg-config
           fi
+          mkdir -p /tmp/cia-tools
+          curl -sSL "https://github.com/jakcron/Project_CTR/archive/refs/tags/makerom-v0.19.0.tar.gz" -o /tmp/cia-tools/makerom.tar.gz
+          tar -xzf /tmp/cia-tools/makerom.tar.gz -C /tmp/cia-tools
+          make -C /tmp/cia-tools/Project_CTR-makerom-v0.19.0/makerom deps -j$(nproc)
+          make -C /tmp/cia-tools/Project_CTR-makerom-v0.19.0/makerom -j$(nproc)
+          install -m 0755 /tmp/cia-tools/Project_CTR-makerom-v0.19.0/makerom/bin/makerom /usr/local/bin/makerom
+          curl -sSL "https://github.com/carstene1ns/3ds-bannertool/releases/download/1.2.3/bannertool-1.2.3.tar.gz" -o /tmp/cia-tools/bannertool.tar.gz
+          tar -xzf /tmp/cia-tools/bannertool.tar.gz -C /tmp/cia-tools
+          cmake -S /tmp/cia-tools/bannertool-1.2.3 -B /tmp/cia-tools/bannertool-build -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/cia-tools/bannertool-build --parallel
+          install -m 0755 /tmp/cia-tools/bannertool-build/bannertool /usr/local/bin/bannertool
+          rm -rf /tmp/cia-tools
 
       - name: Configure
         run: cmake --preset 3ds
 
-      - name: Build .3dsx
+      - name: Build .3dsx and .cia
         run: cmake --build --preset 3ds --parallel
 
-      - name: Verify .3dsx output
-        run: test -f build-3ds/3ds-Jnumcalc.3dsx
+      - name: Verify outputs
+        run: |
+          test -f build-3ds/3ds-Jnumcalc.3dsx
+          test -f build-3ds/3ds-Jnumcalc.cia

@@ -7,10 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- Initial project scaffold with unified CMake build (`host` unit tests with ASan/UBSan and `3ds` `.3dsx` target via `citro2d`).
-- Portable C++20 numeric core (`src/core/`) with explicit error handling (`-fno-exceptions -fno-rtti`) and initial CTest coverage.
-- Minimal Nintendo 3DS dual-screen entrypoint (`src/3ds/main.cpp`).
-- GitHub Actions CI workflow running host tests and Nintendo 3DS `.3dsx` builds.
+## [1.0.0] - 2026-12-06
 
-[Unreleased]: https://github.com/Jaludex/3ds-Jnumcalc/commits/develop
+### Added
+- Portable `double`-precision C++20 expression compiler and evaluator (`-fno-exceptions -fno-rtti`) supporting scientific functions, `logb(base, x)`, implicit multiplication, constants (`pi`, `e`), `Ans`, and degree/radian angle modes.
+- Dual-screen **Scientific Calculator** mode (`CALC`) with 7x5 touch keypad, `2nd` function layer, scrollable history, cursor editor, and `S<=>D` exact fraction/decimal toggle.
+- Desmos-inspired **Interactive Grapher** mode (`GRAPH`) supporting up to 4 simultaneous functions (`f1..f4`), live `a`/`b`/`c` parameter sliders, touch/Circle Pad pan & zoom, discontinuity detection, and `Trace` cursor.
+- **Numerical Methods Suite** (`NUM`) with 5 interactive modules:
+  - Root finding: Bisection, Fixed-Point, Newton-Raphson, and Secant (iteration table + graph overlay).
+  - Interpolation & curve fitting: Lagrange, Newton divided differences, natural cubic splines, and polynomial least squares (`R^2`, `RMSE`).
+  - Numerical differentiation & integration: Trapezoidal, Simpson 1/3, Simpson 3/8, Romberg, and Gauss-Legendre quadrature (area shading + tangent overlay).
+  - Linear systems (`2x2..5x5`): Gaussian elimination with partial pivoting, LU (`PA = LU`), Jacobi, and Gauss-Seidel.
+  - Ordinary differential equations (`y' = f(x, y)`): Euler, Heun (RK2), and Runge-Kutta 4 (RK4) with trajectory plotting and step table.
+- Paginated **Help & Credits** viewer (`?`) covering controls, syntax, root-finding parameters, and project credits.
+- Custom Nintendo 3DS icon, Home Menu banner/audio (`assets/`), `meta/cia.rsf`, `.cia` packaging alongside `.3dsx`, and automated CI/Release GitHub workflows.
+
+[Unreleased]: https://github.com/Jaludex/3ds-Jnumcalc/compare/v1.0.0...develop
+[1.0.0]: https://github.com/Jaludex/3ds-Jnumcalc/releases/tag/v1.0.0
