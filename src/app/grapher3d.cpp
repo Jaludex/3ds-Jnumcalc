@@ -102,6 +102,81 @@ EvalResult evaluate_surface(const GraphFunction& fn, const Graph3DState& state, 
     return evaluate(fn.compiled, ctx);
 }
 
+// ---- Reference geometry ----
+
+void build_reference_lines(const Graph3DState& state, LineSet& out) noexcept {
+    out.count = 0;
+    auto push = [&](float ax, float ay, float az, float bx, float by, float bz, LineKind kind) {
+        out.vertices[out.count++] = LineVertex{ax, ay, az, kind};
+        out.vertices[out.count++] = LineVertex{bx, by, bz, kind};
+    };
+
+    const double sx = state.x_max - state.x_min;
+    const double sy = state.y_max - state.y_min;
+    if (!(sx > 0.0) || !(sy > 0.0)) {
+        return;
+    }
+    // World origin in normalized coordinates, clamped to stay inside the box.
+    const float ox = clamp_float(static_cast<float>(2.0 * (0.0 - state.x_min) / sx - 1.0), -1.0f, 1.0f);
+    const float oy = clamp_float(static_cast<float>(2.0 * (0.0 - state.y_min) / sy - 1.0), -1.0f, 1.0f);
+
+    push(-1.0f, oy, 0.0f, 1.0f, oy, 0.0f, LineKind::axis_x);
+    push(ox, -1.0f, 0.0f, ox, 1.0f, 0.0f, LineKind::axis_y);
+    push(ox, oy, -1.0f, ox, oy, 1.0f, LineKind::axis_z);
+
+    // Domain box: bottom square, top square, 4 verticals.
+    for (int k = 0; k < 2; ++k) {
+        const float z = (k == 0) ? -1.0f : 1.0f;
+        push(-1.0f, -1.0f, z, 1.0f, -1.0f, z, LineKind::box);
+        push(1.0f, -1.0f, z, 1.0f, 1.0f, z, LineKind::box);
+        push(1.0f, 1.0f, z, -1.0f, 1.0f, z, LineKind::box);
+        push(-1.0f, 1.0f, z, -1.0f, -1.0f, z, LineKind::box);
+    }
+    push(-1.0f, -1.0f, -1.0f, -1.0f, -1.0f, 1.0f, LineKind::box);
+    push(1.0f, -1.0f, -1.0f, 1.0f, -1.0f, 1.0f, LineKind::box);
+    push(1.0f, 1.0f, -1.0f, 1.0f, 1.0f, 1.0f, LineKind::box);
+    push(-1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, LineKind::box);
+
+    // z = 0 reference grid.
+    for (std::size_t i = 0; i < kGridLinesPerAxis; ++i) {
+        const float t = -1.0f + 2.0f * static_cast<float>(i) / static_cast<float>(kGridLinesPerAxis - 1);
+        push(t, -1.0f, 0.0f, t, 1.0f, 0.0f, LineKind::grid);
+        push(-1.0f, t, 0.0f, 1.0f, t, 0.0f, LineKind::grid);
+    }
+}
+
+// ---- Probe ----
+
+Probe3D probe_surface(const GraphFunction& fn, const Graph3DState& state, double x, double y) noexcept {
+    Probe3D p{};
+    p.x = x;
+    p.y = y;
+    if (fn.error != EvalError::none || fn.compiled.empty()) {
+        p.error = (fn.error != EvalError::none) ? fn.error : EvalError::empty_expression;
+        return p;
+    }
+    const EvalResult z = evaluate_surface(fn, state, x, y);
+    if (!z.ok()) {
+        p.error = z.error;
+        return p;
+    }
+    p.z = z.value;
+
+    // Partials are best-effort: left at 0 when a neighbour sample is undefined.
+    constexpr double kH = 1e-4;
+    const EvalResult xp = evaluate_surface(fn, state, x + kH, y);
+    const EvalResult xm = evaluate_surface(fn, state, x - kH, y);
+    const EvalResult yp = evaluate_surface(fn, state, x, y + kH);
+    const EvalResult ym = evaluate_surface(fn, state, x, y - kH);
+    if (xp.ok() && xm.ok()) {
+        p.dzdx = (xp.value - xm.value) / (2.0 * kH);
+    }
+    if (yp.ok() && ym.ok()) {
+        p.dzdy = (yp.value - ym.value) / (2.0 * kH);
+    }
+    return p;
+}
+
 // ---- Mesh generation ----
 
 bool build_surface_mesh(const GraphFunction& fn, const Graph3DState& state, SurfaceMesh& out) noexcept {

@@ -52,6 +52,47 @@ struct SurfaceMesh {
     std::size_t grid = 0;
 };
 
+// ---- Reference geometry (axes, z=0 grid, domain box) ----
+
+enum class LineKind : std::uint8_t {
+    axis_x,
+    axis_y,
+    axis_z,
+    box,
+    grid,
+};
+
+struct LineVertex {
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    LineKind kind = LineKind::box;
+};
+
+// Segments are vertex pairs: (v[0], v[1]), (v[2], v[3]), ...
+inline constexpr std::size_t kGridLinesPerAxis = 5;
+inline constexpr std::size_t kMaxLineVertices = 2 * (3 + 12 + 2 * kGridLinesPerAxis);
+
+struct LineSet {
+    std::array<LineVertex, kMaxLineVertices> vertices{};
+    std::size_t count = 0;
+};
+
+// ---- Probe ----
+
+struct Probe3D {
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    double dzdx = 0.0;
+    double dzdy = 0.0;
+    EvalError error = EvalError::none;
+
+    [[nodiscard]] constexpr bool ok() const noexcept {
+        return error == EvalError::none;
+    }
+};
+
 // ---- State ----
 
 struct Graph3DState {
@@ -73,6 +114,10 @@ struct Graph3DState {
 void init_graph3d_state(Graph3DState& state) noexcept;
 bool set_surface_expr(Graph3DState& state, std::size_t index, std::string_view expr) noexcept;
 [[nodiscard]] EvalResult evaluate_surface(const GraphFunction& fn, const Graph3DState& state, double x, double y) noexcept;
+// Axes cross at world (0, 0, 0) clamped into the domain box; positions are normalized to [-1, 1]^3.
+void build_reference_lines(const Graph3DState& state, LineSet& out) noexcept;
+// Surface height and central-difference partials at world (x, y).
+[[nodiscard]] Probe3D probe_surface(const GraphFunction& fn, const Graph3DState& state, double x, double y) noexcept;
 // Returns false (mesh cleared) when the surface is hidden, empty or invalid.
 bool build_surface_mesh(const GraphFunction& fn, const Graph3DState& state, SurfaceMesh& out) noexcept;
 

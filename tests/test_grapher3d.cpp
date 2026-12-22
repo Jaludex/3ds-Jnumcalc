@@ -113,9 +113,53 @@ void test_mesh_invalid_and_gaps() {
     CHECK(!jnumcalc::build_surface_mesh(st.surfaces[0], st, g_mesh));
 }
 
+void test_reference_lines() {
+    jnumcalc::Graph3DState st{};
+    jnumcalc::init_graph3d_state(st);
+    jnumcalc::LineSet lines{};
+    jnumcalc::build_reference_lines(st, lines);
+    CHECK(lines.count == jnumcalc::kMaxLineVertices);
+    CHECK(lines.count % 2 == 0);
+    for (std::size_t i = 0; i < lines.count; ++i) {
+        CHECK(std::fabs(lines.vertices[i].x) <= 1.0f && std::fabs(lines.vertices[i].y) <= 1.0f &&
+              std::fabs(lines.vertices[i].z) <= 1.0f);
+    }
+    // Symmetric domain: axes cross at the box center.
+    CHECK(lines.vertices[0].kind == jnumcalc::LineKind::axis_x && lines.vertices[0].y == 0.0f);
+    CHECK(lines.vertices[4].kind == jnumcalc::LineKind::axis_z && lines.vertices[4].x == 0.0f);
+
+    // Origin outside the domain gets clamped to the nearest edge.
+    st.x_min = 2.0;
+    st.x_max = 6.0;
+    jnumcalc::build_reference_lines(st, lines);
+    CHECK(lines.vertices[4].x == -1.0f);
+
+    st.x_max = st.x_min;
+    jnumcalc::build_reference_lines(st, lines);
+    CHECK(lines.count == 0);
+}
+
+void test_probe() {
+    jnumcalc::Graph3DState st{};
+    jnumcalc::init_graph3d_state(st);
+    jnumcalc::set_surface_expr(st, 0, "x*y");
+    st.surfaces[0].visible = true;
+    const auto p = jnumcalc::probe_surface(st.surfaces[0], st, 2.0, 3.0);
+    CHECK(p.ok());
+    CHECK(std::fabs(p.z - 6.0) < 1e-9);
+    CHECK(std::fabs(p.dzdx - 3.0) < 1e-6);
+    CHECK(std::fabs(p.dzdy - 2.0) < 1e-6);
+
+    jnumcalc::set_surface_expr(st, 0, "ln(x)");
+    CHECK(!jnumcalc::probe_surface(st.surfaces[0], st, -1.0, 0.0).ok());
+    CHECK(!jnumcalc::probe_surface(st.surfaces[1], st, 0.0, 0.0).ok());
+}
+
 } // namespace
 
 int main() {
+    test_reference_lines();
+    test_probe();
     test_camera();
     test_evaluate_and_errors();
     test_mesh_plane();
