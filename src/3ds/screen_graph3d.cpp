@@ -517,7 +517,7 @@ void draw_graph3d_screens(
     }
 
     const float slider = osGet3DSliderState();
-    const float iod = slider / 3.0f;
+    const float iod = (slider > 0.02f) ? (slider * app.graph3d.camera.distance * 0.055f) : 0.0f;
 
     renderer.render_eye(top_left, app.graph3d, app.render_mode_3d, app.show_axes_3d, app.trace_3d, -iod);
     draw_top_hud(top_left, buf, app);

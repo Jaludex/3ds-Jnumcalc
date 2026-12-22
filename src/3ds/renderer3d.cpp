@@ -11,7 +11,7 @@ namespace jnumcalc::ui {
 
 namespace {
 
-constexpr u32 kClearColor3D = 0x10141CFFu; // RGBA8 matching kColorBgTop (16, 20, 28, 255)
+constexpr u32 kClearColor3D = 0x1E2634FFu; // Dark slate (30, 38, 52, 255) to reduce LCD barrier crosstalk
 constexpr float kMaxTriangleJump = 1.2f;
 
 struct Rgb {
@@ -428,15 +428,18 @@ void Renderer3D::render_eye(
         C3D_TexEnvInit(C3D_GetTexEnv(stage));
     }
 
+    // libcitro3d Mtx_PerspStereoTilt converges at z = -screen * tan(fovy/2) * aspect.
+    const float fovy = C3D_AngleFromDegrees(40.0f);
+    const float focal_screen = state.camera.distance / (std::tan(fovy * 0.5f) * C3D_AspectRatioTop);
     C3D_Mtx projection{};
     Mtx_PerspStereoTilt(
         &projection,
-        C3D_AngleFromDegrees(40.0f),
+        fovy,
         C3D_AspectRatioTop,
         0.2f,
         40.0f,
         iod,
-        state.camera.distance,
+        focal_screen,
         false
     );
 

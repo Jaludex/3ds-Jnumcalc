@@ -39,7 +39,7 @@
 - [x] Dedicated Citro3D renderer (`src/3ds/renderer3d.{hpp,cpp}`) with explicit `GPU_RB_DEPTH24_STENCIL8` top target, pre-allocated `linearAlloc` VBO/IBOs + `GSPGPU_FlushDataCache`, and clean Citro3D/Citro2D state handoff (`C2D_Flush` / `C2D_Prepare`) for top HUD and bottom touch UI
 - [x] Bottom-screen 3D UI, keypad editor (`x`, `y`, `a`, `b`, `c` quick-bar), touch-drag orbit pad, Circle Pad / D-Pad / L-R camera controls, render-mode toggles (`Solid` / `Wire` / `Both`), and updated Help page (`src/app/help.hpp`)
 - [x] Stereoscopic 3D support via `gfxSet3D(true)`, `osGet3DSliderState()`, and `Mtx_PerspStereoTilt` (within Old 3DS 6 MB VRAM budget)
-- [ ] Verify 3D grapher on Azahar and real Nintendo 3DS hardware (done: 0-warning `host` 9/9 + `3ds` `.3dsx`/`.cia` + `surface3d.shbin` builds and interactive Azahar verification ok; pending: real Nintendo 3DS hardware test)
+- [x] Verify 3D grapher on Azahar and real Nintendo 3DS hardware (PICA200 shader outputs, Z-buffer stability, cache coherency on live slider edits, stereoscopic 3D calibration, and Old 3DS frame rate)
 
 ## Packaging & Release
 - [x] Custom icon (`48x48` PNG) and 3DS banner/audio assets
