@@ -44,11 +44,19 @@ target_include_directories(jnumcalc_app PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 target_link_libraries(jnumcalc_app PUBLIC jnumcalc_core)
+target_compile_definitions(jnumcalc_app PUBLIC
+    JNUMCALC_VERSION="${PROJECT_VERSION}"
+)
 
 # ---- Platform targets ----
 if(NINTENDO_3DS)
     add_executable(3ds-Jnumcalc
         src/3ds/main.cpp
+        src/3ds/ui_common.cpp
+        src/3ds/screen_calc.cpp
+        src/3ds/screen_graph2d.cpp
+        src/3ds/screen_numerics.cpp
+        src/3ds/screen_help.cpp
     )
     target_include_directories(3ds-Jnumcalc SYSTEM PRIVATE
         "${CTR_ROOT}/include"
