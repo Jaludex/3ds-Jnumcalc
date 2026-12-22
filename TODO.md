@@ -46,5 +46,5 @@
 - [x] Install/configure `makerom` and `bannertool` locally and in CI
 - [x] Add optional `.cia` CMake target and `meta/cia.rsf` (with safe homebrew `UniqueId` in `0xF0000–0xFFFFF`)
 - [x] Add `.github/workflows/release.yml` for versioned `.3dsx` and `.cia` GitHub Releases
-- [ ] Extract shared CIA toolchain install script (`scripts/install-cia-tools.sh`) to deduplicate `.github/workflows/ci.yml` and `.github/workflows/release.yml`
-- [ ] Auto-append FBI QR code section to GitHub Release notes in `.github/workflows/release.yml`
+- [x] Extract shared CIA toolchain install script (`scripts/install-cia-tools.sh`) to deduplicate `.github/workflows/ci.yml` and `.github/workflows/release.yml`
+- [x] Auto-append FBI QR code section to GitHub Release notes in `.github/workflows/release.yml`
