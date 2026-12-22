@@ -1,0 +1,61 @@
+; PICA200 vertex shader for 3D mathematical surfaces and reference geometry
+
+; Uniforms
+.fvec projection[4], modelView[4]
+.fvec lightDir      ; world-space normalized light direction (xyz)
+.fvec shadeParams   ; x=ambient, y=diffuse, z=unused, w=clipZBias
+
+; Constants
+.constf consts(0.0, 1.0, 0.0039215686, 0.0)
+.alias  zeros  consts.xxxx
+.alias  ones   consts.yyyy
+.alias  inv255 consts.zzzz
+
+; Outputs
+.out outpos position
+.out outclr color
+
+; Inputs
+.alias inpos v0
+.alias innrm v1
+.alias inclr v2
+
+.proc main
+	; Force homogeneous w = 1.0
+	mov r0.xyz, inpos
+	mov r0.w,   ones
+
+	; r1 = modelView * r0
+	dp4 r1.x, modelView[0], r0
+	dp4 r1.y, modelView[1], r0
+	dp4 r1.z, modelView[2], r0
+	dp4 r1.w, modelView[3], r0
+
+	; r2 = projection * r1
+	dp4 r2.x, projection[0], r1
+	dp4 r2.y, projection[1], r1
+	dp4 r2.z, projection[2], r1
+	dp4 r2.w, projection[3], r1
+
+	; Fold clip-space depth bias directly into vertex shader: z' = z + bias * w
+	mul r4.x, shadeParams.w, r2.w
+	add r2.z, r2.z, r4.x
+	mov outpos, r2
+
+	; Two-sided Lambert lighting: intensity = min(1, ambient + diffuse * |dot(N, L)|)
+	; Unlit lines pass shadeParams = (1.0, 0.0, 0.0, bias) with zero branching.
+	mov r5.xyz, innrm
+	dp3 r3.x, lightDir, r5
+	max r3.x, r3.x, -r3.x
+	mul r3.x, shadeParams.y, r3.x
+	add r3.x, shadeParams.x, r3.x
+	min r3.x, ones, r3.x
+
+	; Convert u8 RGBA (0..255) to 0..1 and apply lighting to RGB while keeping alpha
+	mov r4, inclr
+	mul r4, inv255, r4
+	mul outclr.xyz, r4.xyz, r3.xxx
+	mov outclr.w, r4.w
+
+	end
+.end

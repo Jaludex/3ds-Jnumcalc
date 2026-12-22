@@ -18,9 +18,10 @@ inline constexpr std::size_t kMaxSliders = 3;
 
 // ---- Bottom-screen touch layout (320x240) ----
 
-inline constexpr Rect kTabCalcRect{4, 2, 46, 20};
-inline constexpr Rect kTabGraphRect{53, 2, 52, 20};
-inline constexpr Rect kTabNumRect{108, 2, 42, 20};
+inline constexpr Rect kTabCalcRect{4, 2, 40, 20};
+inline constexpr Rect kTabGraphRect{47, 2, 28, 20};
+inline constexpr Rect kTabGraph3DRect{78, 2, 28, 20};
+inline constexpr Rect kTabNumRect{109, 2, 41, 20};
 inline constexpr Rect kCalcHelpRect{212, 2, 20, 20};
 
 inline constexpr Rect kGraphTraceRect{154, 2, 42, 20};

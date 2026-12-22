@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(3ds-Jnumcalc VERSION 1.0.0 LANGUAGES CXX)
+project(3ds-Jnumcalc VERSION 1.1.0 LANGUAGES CXX)
 
 option(JNUMCALC_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer on host builds" OFF)
 
@@ -39,22 +39,41 @@ target_link_libraries(jnumcalc_core PUBLIC jnumcalc_warnings)
 add_library(jnumcalc_app STATIC
     src/app/calculator.cpp
     src/app/grapher.cpp
+    src/app/grapher3d.cpp
 )
 target_include_directories(jnumcalc_app PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 target_link_libraries(jnumcalc_app PUBLIC jnumcalc_core)
+target_compile_definitions(jnumcalc_app PUBLIC
+    JNUMCALC_VERSION="${PROJECT_VERSION}"
+)
 
 # ---- Platform targets ----
 if(NINTENDO_3DS)
+    enable_language(ASM)
+
+    ctr_add_shader_library(surface3d
+        shaders/surface3d.v.pica
+    )
+    dkp_add_embedded_binary_library(jnumcalc_shaders surface3d)
+
     add_executable(3ds-Jnumcalc
         src/3ds/main.cpp
+        src/3ds/ui_common.cpp
+        src/3ds/renderer3d.cpp
+        src/3ds/screen_calc.cpp
+        src/3ds/screen_graph2d.cpp
+        src/3ds/screen_graph3d.cpp
+        src/3ds/screen_numerics.cpp
+        src/3ds/screen_help.cpp
     )
     target_include_directories(3ds-Jnumcalc SYSTEM PRIVATE
         "${CTR_ROOT}/include"
     )
     target_link_libraries(3ds-Jnumcalc PRIVATE
         jnumcalc_app
+        jnumcalc_shaders
         citro2d
         citro3d
     )
@@ -130,6 +149,12 @@ else()
     )
     target_link_libraries(test_grapher PRIVATE jnumcalc_app)
     add_test(NAME grapher COMMAND test_grapher)
+
+    add_executable(test_grapher3d
+        tests/test_grapher3d.cpp
+    )
+    target_link_libraries(test_grapher3d PRIVATE jnumcalc_app)
+    add_test(NAME grapher3d COMMAND test_grapher3d)
 
     add_executable(test_roots
         tests/test_roots.cpp
