@@ -36,23 +36,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Ensure build and CIA tools
-        run: |
-          apt-get update && apt-get install -y --no-install-recommends build-essential cmake curl unzip tar ca-certificates
-          if [ ! -x "${DEVKITPRO}/portlibs/3ds/bin/arm-none-eabi-pkg-config" ]; then
-            dkp-pacman -Sy --noconfirm 3ds-pkg-config
-          fi
-          mkdir -p /tmp/cia-tools
-          curl -sSL "https://github.com/jakcron/Project_CTR/archive/refs/tags/makerom-v0.19.0.tar.gz" -o /tmp/cia-tools/makerom.tar.gz
-          tar -xzf /tmp/cia-tools/makerom.tar.gz -C /tmp/cia-tools
-          make -C /tmp/cia-tools/Project_CTR-makerom-v0.19.0/makerom deps -j$(nproc)
-          make -C /tmp/cia-tools/Project_CTR-makerom-v0.19.0/makerom -j$(nproc)
-          install -m 0755 /tmp/cia-tools/Project_CTR-makerom-v0.19.0/makerom/bin/makerom /usr/local/bin/makerom
-          curl -sSL "https://github.com/carstene1ns/3ds-bannertool/releases/download/1.2.3/bannertool-1.2.3.tar.gz" -o /tmp/cia-tools/bannertool.tar.gz
-          tar -xzf /tmp/cia-tools/bannertool.tar.gz -C /tmp/cia-tools
-          cmake -S /tmp/cia-tools/bannertool-1.2.3 -B /tmp/cia-tools/bannertool-build -DCMAKE_BUILD_TYPE=Release
-          cmake --build /tmp/cia-tools/bannertool-build --parallel
-          install -m 0755 /tmp/cia-tools/bannertool-build/bannertool /usr/local/bin/bannertool
-          rm -rf /tmp/cia-tools
+        run: bash scripts/install-cia-tools.sh qrencode
 
       - name: Configure
         run: cmake --preset 3ds
@@ -63,10 +47,14 @@ jobs:
       - name: Prepare versioned release artifacts
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          CIA_FILE="3ds-Jnumcalc-${VERSION}-3ds.cia"
+          QR_FILE="3ds-Jnumcalc-${VERSION}-fbi-qr.png"
+          CIA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${CIA_FILE}"
           mkdir -p dist
           cp build-3ds/3ds-Jnumcalc.3dsx "dist/3ds-Jnumcalc-${VERSION}-3ds.3dsx"
-          cp build-3ds/3ds-Jnumcalc.cia "dist/3ds-Jnumcalc-${VERSION}-3ds.cia"
-          (cd dist && sha256sum "3ds-Jnumcalc-${VERSION}-3ds.3dsx" "3ds-Jnumcalc-${VERSION}-3ds.cia" > SHA256SUMS.txt)
+          cp build-3ds/3ds-Jnumcalc.cia "dist/${CIA_FILE}"
+          qrencode -s 6 -m 2 -l M -o "dist/${QR_FILE}" "${CIA_URL}"
+          (cd dist && sha256sum "3ds-Jnumcalc-${VERSION}-3ds.3dsx" "${CIA_FILE}" "${QR_FILE}" > SHA256SUMS.txt)
           awk -v ver="$VERSION" '
             $0 ~ "^## \\[" ver "\\]" { in_sec = 1; next }
             in_sec && /^## \[/ { exit }
@@ -75,6 +63,14 @@ jobs:
           if [ ! -s dist/RELEASE_NOTES.md ]; then
             echo "Release ${GITHUB_REF_NAME} for Nintendo 3DS (.3dsx and .cia)." > dist/RELEASE_NOTES.md
           fi
+          cat <<EOF >> dist/RELEASE_NOTES.md
+
+          ## Install via FBI (QR Code)
+
+          Scan this QR code in **FBI** (\`Remote Install\` -> \`Scan QR Code\`) to install \`${CIA_FILE}\` directly on your Nintendo 3DS:
+
+          ![FBI QR Code](https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${QR_FILE})
+          EOF
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -84,4 +80,5 @@ jobs:
           files: |
             dist/3ds-Jnumcalc-*-3ds.3dsx
             dist/3ds-Jnumcalc-*-3ds.cia
+            dist/3ds-Jnumcalc-*-fbi-qr.png
             dist/SHA256SUMS.txt
