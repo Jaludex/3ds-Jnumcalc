@@ -40,14 +40,14 @@ void draw_help_bottom_screen(C3D_RenderTarget* target, C2D_TextBuf buf, std::siz
     C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, 320.0f, 24.0f, kColorHeader);
     draw_text(buf, "Instructions & Controls", 10.0f, 5.0f, 0.46f, kColorText);
 
-    C2D_DrawRectSolid(12.0f, 30.0f, 0.0f, 296.0f, 138.0f, kColorPanel);
+    C2D_DrawRectSolid(12.0f, 30.0f, 0.0f, 296.0f, 140.0f, kColorPanel);
     for (std::size_t i = 0; i < kHelpPageCount; ++i) {
-        const float y = 35.0f + static_cast<float>(i) * 21.0f;
+        const float y = 33.0f + static_cast<float>(i) * 19.0f;
         const bool active = (i == page_idx);
-        C2D_DrawRectSolid(22.0f, y - 1.0f, 0.1f, 276.0f, 19.0f, active ? kColorKeyToggleOn : kColorEditor);
+        C2D_DrawRectSolid(22.0f, y - 1.0f, 0.1f, 276.0f, 17.0f, active ? kColorKeyToggleOn : kColorEditor);
         char line[64];
         std::snprintf(line, sizeof(line), "%zu. %s", i + 1, kHelpPages[i].title);
-        draw_text(buf, line, 30.0f, y + 1.0f, 0.38f, active ? kColorText : kColorMuted);
+        draw_text(buf, line, 30.0f, y, 0.37f, active ? kColorText : kColorMuted);
     }
 
     draw_button(buf, kHelpPrevRect, "< Prev", kColorKeyFunc);

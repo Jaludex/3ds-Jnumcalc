@@ -87,6 +87,7 @@ void run_ode(AppState& app) noexcept {
 
 void init_app_state(AppState& app) noexcept {
     init_graph_state(app.graph);
+    init_graph3d_state(app.graph3d);
 
     reset_interp_pts(app);
     refit_interp(app);
@@ -114,6 +115,17 @@ void commit_active_edit(AppState& app) noexcept {
             app.graph.active_fn = app.edit_fn_idx;
         }
         app.mode = AppMode::grapher;
+        break;
+    }
+    case AppMode::graph3d_edit: {
+        const bool ok = set_surface_expr(app.graph3d, app.edit_fn_idx, expr);
+        if (ok && app.edit_calc.input_len > 0) {
+            app.graph3d.surfaces[app.edit_fn_idx].visible = true;
+            app.active_surface_3d = app.edit_fn_idx;
+        }
+        app.graph3d.dirty = true;
+        app.probe_3d_dirty = true;
+        app.mode = AppMode::grapher3d;
         break;
     }
     case AppMode::root_edit:
@@ -168,7 +180,8 @@ void draw_button(C2D_TextBuf buf, const Rect& r, const char* label, u32 fill, u3
 void draw_tab_bar(C2D_TextBuf buf, AppMode active_tab) {
     C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, 320.0f, 24.0f, kColorHeader);
     draw_button(buf, kTabCalcRect, "CALC", (active_tab == AppMode::calculator) ? kColorKeyToggleOn : kColorKeyToggle);
-    draw_button(buf, kTabGraphRect, "GRAPH", (active_tab == AppMode::grapher) ? kColorKeyToggleOn : kColorKeyToggle);
+    draw_button(buf, kTabGraphRect, "2D", (active_tab == AppMode::grapher) ? kColorKeyToggleOn : kColorKeyToggle);
+    draw_button(buf, kTabGraph3DRect, "3D", (active_tab == AppMode::grapher3d) ? kColorKeyToggleOn : kColorKeyToggle);
     draw_button(buf, kTabNumRect, "NUM", (active_tab == AppMode::numerics) ? kColorKeyToggleOn : kColorKeyToggle);
 }
 
@@ -176,6 +189,8 @@ bool handle_tab_touch(AppState& app, int px, int py) noexcept {
     if (kTabCalcRect.contains(px, py)) {
         if (app.mode == AppMode::grapher) {
             app.calc.degrees = app.graph.degrees;
+        } else if (app.mode == AppMode::grapher3d) {
+            app.calc.degrees = app.graph3d.degrees;
         }
         app.mode = AppMode::calculator;
         app.active_key = -1;
@@ -184,8 +199,26 @@ bool handle_tab_touch(AppState& app, int px, int py) noexcept {
     if (kTabGraphRect.contains(px, py)) {
         if (app.mode == AppMode::calculator) {
             app.graph.degrees = app.calc.degrees;
+        } else if (app.mode == AppMode::grapher3d) {
+            app.graph.degrees = app.graph3d.degrees;
         }
         app.mode = AppMode::grapher;
+        app.active_key = -1;
+        return true;
+    }
+    if (kTabGraph3DRect.contains(px, py)) {
+        bool deg = app.graph3d.degrees;
+        if (app.mode == AppMode::calculator) {
+            deg = app.calc.degrees;
+        } else if (app.mode == AppMode::grapher) {
+            deg = app.graph.degrees;
+        }
+        if (deg != app.graph3d.degrees) {
+            app.graph3d.degrees = deg;
+            app.graph3d.dirty = true;
+            app.probe_3d_dirty = true;
+        }
+        app.mode = AppMode::grapher3d;
         app.active_key = -1;
         return true;
     }

@@ -13,6 +13,11 @@ constexpr Rect kEditVarXRect{4, 2, 30, 20};
 constexpr Rect kEditVarARect{38, 2, 30, 20};
 constexpr Rect kEditVarBRect{72, 2, 30, 20};
 constexpr Rect kEditVarCRect{106, 2, 30, 20};
+constexpr Rect kEdit3DXRect{4, 2, 26, 20};
+constexpr Rect kEdit3DYRect{33, 2, 26, 20};
+constexpr Rect kEdit3DARect{62, 2, 26, 20};
+constexpr Rect kEdit3DBRect{91, 2, 26, 20};
+constexpr Rect kEdit3DCRect{120, 2, 26, 20};
 constexpr Rect kEditCancelRect{190, 2, 58, 20};
 constexpr Rect kEditOkRect{254, 2, 60, 20};
 
@@ -89,6 +94,10 @@ void draw_calc_top_screen(
         char hdr[48];
         std::snprintf(hdr, sizeof(hdr), "3ds-Jnumcalc  |  EDIT f%zu(x)", edit_fn_idx + 1);
         draw_text(buf, hdr, 10.0f, 5.0f, 0.48f, kColorText);
+    } else if (mode == AppMode::graph3d_edit) {
+        char hdr[48];
+        std::snprintf(hdr, sizeof(hdr), "3ds-Jnumcalc  |  EDIT z%zu(x,y)", edit_fn_idx + 1);
+        draw_text(buf, hdr, 10.0f, 5.0f, 0.48f, kColorText);
     } else if (mode == AppMode::root_edit) {
         draw_text(buf, "3ds-Jnumcalc  |  EDIT ROOT FN", 10.0f, 5.0f, 0.48f, kColorText);
     } else if (mode == AppMode::calc_edit) {
@@ -111,6 +120,9 @@ void draw_calc_top_screen(
     if (mode == AppMode::graph_edit) {
         draw_text(buf, "Use x for variable and a, b, c for sliders", 200.0f, 70.0f, 0.44f, kColorMuted, C2D_AlignCenter);
         draw_text(buf, "Press = or OK to plot, Cancel to discard", 200.0f, 94.0f, 0.44f, kColorMuted, C2D_AlignCenter);
+    } else if (mode == AppMode::graph3d_edit) {
+        draw_text(buf, "Use x, y as variables and a, b, c for sliders", 200.0f, 70.0f, 0.44f, kColorMuted, C2D_AlignCenter);
+        draw_text(buf, "Press = or OK to plot 3D, Cancel to discard", 200.0f, 94.0f, 0.44f, kColorMuted, C2D_AlignCenter);
     } else if (mode == AppMode::root_edit || mode == AppMode::calc_edit) {
         draw_text(buf, "Use x as variable for f(x)", 200.0f, 70.0f, 0.44f, kColorMuted, C2D_AlignCenter);
         draw_text(buf, "Press = or OK to compute, Cancel to discard", 200.0f, 94.0f, 0.44f, kColorMuted, C2D_AlignCenter);
@@ -180,16 +192,24 @@ void draw_keypad_bottom_screen(
     C2D_TargetClear(target, kColorBgBottom);
     C2D_SceneBegin(target);
 
-    if (mode == AppMode::graph_edit || mode == AppMode::root_edit ||
+    if (mode == AppMode::graph_edit || mode == AppMode::graph3d_edit || mode == AppMode::root_edit ||
         mode == AppMode::calc_edit || mode == AppMode::ode_edit) {
         C2D_DrawRectSolid(0.0f, 0.0f, 0.0f, 320.0f, 24.0f, kColorHeader);
-        draw_button(buf, kEditVarXRect, "x", kColorKeyFunc);
-        if (mode == AppMode::graph_edit) {
-            draw_button(buf, kEditVarARect, "a", kColorKeyFunc);
-            draw_button(buf, kEditVarBRect, "b", kColorKeyFunc);
-            draw_button(buf, kEditVarCRect, "c", kColorKeyFunc);
-        } else if (mode == AppMode::ode_edit) {
-            draw_button(buf, kEditVarARect, "y", kColorKeyFunc);
+        if (mode == AppMode::graph3d_edit) {
+            draw_button(buf, kEdit3DXRect, "x", kColorKeyFunc);
+            draw_button(buf, kEdit3DYRect, "y", kColorKeyFunc);
+            draw_button(buf, kEdit3DARect, "a", kColorKeyFunc);
+            draw_button(buf, kEdit3DBRect, "b", kColorKeyFunc);
+            draw_button(buf, kEdit3DCRect, "c", kColorKeyFunc);
+        } else {
+            draw_button(buf, kEditVarXRect, "x", kColorKeyFunc);
+            if (mode == AppMode::graph_edit) {
+                draw_button(buf, kEditVarARect, "a", kColorKeyFunc);
+                draw_button(buf, kEditVarBRect, "b", kColorKeyFunc);
+                draw_button(buf, kEditVarCRect, "c", kColorKeyFunc);
+            } else if (mode == AppMode::ode_edit) {
+                draw_button(buf, kEditVarARect, "y", kColorKeyFunc);
+            }
         }
         draw_button(buf, kEditCancelRect, "Cancel", kColorKeyAction);
         draw_button(buf, kEditOkRect, "OK", kColorKeyAccent);
@@ -248,12 +268,43 @@ void update_calc_screen(AppState& app, u32 k_down, u32 k_held) {
                 app.active_key = -1;
             } else if (kCalcHelpRect.contains(touch.px, touch.py)) {
                 app.return_mode = AppMode::calculator;
+                app.help_page = 0;
                 app.mode = AppMode::help;
                 app.active_key = -1;
             } else {
                 app.active_key = hit_test_key(touch.px, touch.py);
                 if (app.active_key >= 0) {
                     press_key(app.calc, static_cast<std::size_t>(app.active_key));
+                }
+            }
+        } else if (app.mode == AppMode::graph3d_edit) {
+            if (kEdit3DXRect.contains(touch.px, touch.py)) {
+                insert_text(app.edit_calc, "x");
+            } else if (kEdit3DYRect.contains(touch.px, touch.py)) {
+                insert_text(app.edit_calc, "y");
+            } else if (kEdit3DARect.contains(touch.px, touch.py)) {
+                insert_text(app.edit_calc, "a");
+            } else if (kEdit3DBRect.contains(touch.px, touch.py)) {
+                insert_text(app.edit_calc, "b");
+            } else if (kEdit3DCRect.contains(touch.px, touch.py)) {
+                insert_text(app.edit_calc, "c");
+            } else if (kEditCancelRect.contains(touch.px, touch.py)) {
+                app.mode = AppMode::grapher3d;
+            } else if (kEditOkRect.contains(touch.px, touch.py)) {
+                commit_active_edit(app);
+            } else {
+                app.active_key = hit_test_key(touch.px, touch.py);
+                if (app.active_key >= 0) {
+                    const auto& spec = key_spec(
+                        static_cast<std::size_t>(app.active_key),
+                        app.edit_calc.shift,
+                        app.edit_calc.degrees
+                    );
+                    if (spec.action == KeyAction::evaluate) {
+                        commit_active_edit(app);
+                    } else {
+                        press_key(app.edit_calc, static_cast<std::size_t>(app.active_key));
+                    }
                 }
             }
         } else {

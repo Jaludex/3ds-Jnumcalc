@@ -208,6 +208,7 @@ void update_graph2d_screen(AppState& app, u32 k_down, u32 k_held) {
             graph.camera.zoom_by(1.25);
         } else if (kGraphHelpRect.contains(touch.px, touch.py)) {
             app.return_mode = AppMode::grapher;
+            app.help_page = 1;
             app.mode = AppMode::help;
         } else if (kGraphPanRect.contains(touch.px, touch.py)) {
             app.panning_touch = true;

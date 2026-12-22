@@ -190,7 +190,7 @@ void test_fraction_formatting_and_logb_key() {
     jnumcalc::evaluate_current(state);
     CHECK(state.last_error == jnumcalc::EvalError::none);
     CHECK_NEAR(state.last_ans, 3.0, 1e-12);
-    CHECK(std::strstr(jnumcalc::kHelpPages[5].lines[0], JNUMCALC_VERSION) != nullptr);
+    CHECK(std::strstr(jnumcalc::kHelpPages[jnumcalc::kHelpPageCount - 1].lines[0], JNUMCALC_VERSION) != nullptr);
 }
 
 } // namespace

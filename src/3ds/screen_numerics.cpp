@@ -997,7 +997,7 @@ void update_roots(AppState& app, u32 k_down, double step_delta) {
             app.root_show_graph = !app.root_show_graph;
         } else if (kNumHelpRect.contains(touch.px, touch.py)) {
             app.return_mode = AppMode::numerics;
-            app.help_page = 3;
+            app.help_page = 4;
             app.mode = AppMode::help;
         } else if (kNumEditRect.contains(touch.px, touch.py)) {
             clear_input(app.edit_calc);
@@ -1074,7 +1074,7 @@ void update_interp(AppState& app, u32 k_down, double step_delta) {
             app.interp_show_graph = !app.interp_show_graph;
         } else if (kNumHelpRect.contains(touch.px, touch.py)) {
             app.return_mode = AppMode::numerics;
-            app.help_page = 3;
+            app.help_page = 4;
             app.mode = AppMode::help;
         } else if (kInterpPrevPtRect.contains(touch.px, touch.py)) {
             app.interp_sel = (app.interp_sel + app.interp_count - 1) % app.interp_count;
@@ -1161,7 +1161,7 @@ void update_calculus(AppState& app, u32 k_down, double step_delta) {
             app.calc_show_graph = !app.calc_show_graph;
         } else if (kNumHelpRect.contains(touch.px, touch.py)) {
             app.return_mode = AppMode::numerics;
-            app.help_page = 3;
+            app.help_page = 4;
             app.mode = AppMode::help;
         } else if (kNumEditRect.contains(touch.px, touch.py)) {
             clear_input(app.edit_calc);
@@ -1241,7 +1241,7 @@ void update_linalg(AppState& app, u32 k_down, double step_delta) {
             app.num_sub = NumSubMode::ode;
         } else if (kNumHelpRect.contains(touch.px, touch.py)) {
             app.return_mode = AppMode::numerics;
-            app.help_page = 3;
+            app.help_page = 4;
             app.mode = AppMode::help;
         } else if (kLinCellLeftRect.contains(touch.px, touch.py)) {
             app.lin_col = (app.lin_col + app.lin_sys.n) % (app.lin_sys.n + 1);
@@ -1315,7 +1315,7 @@ void update_ode(AppState& app, u32 k_down, double step_delta) {
             app.ode_show_graph = !app.ode_show_graph;
         } else if (kNumHelpRect.contains(touch.px, touch.py)) {
             app.return_mode = AppMode::numerics;
-            app.help_page = 3;
+            app.help_page = 4;
             app.mode = AppMode::help;
         } else if (kNumEditRect.contains(touch.px, touch.py)) {
             clear_input(app.edit_calc);

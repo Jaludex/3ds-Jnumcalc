@@ -32,14 +32,14 @@
 - [x] Verify refactored 3DS UI builds cleanly (0 warnings) and passes smoke tests across all screens in Azahar
 
 ## 3D Surface Grapher Mode (GeoGebra-style, Citro3D)
-- [ ] Portable 3D surface engine in `src/app/grapher3d.{hpp,cpp}` with host unit tests (`tests/test_grapher3d.cpp` under `host-san`): spherical orbit camera (`yaw`/`pitch`/zoom/pan/reset), domain box `[x_min, x_max] x [y_min, y_max]`, Z-clamping, and dirty-flagged surface state for up to 2 simultaneous `z = f(x, y)` surfaces with shared `a`, `b`, `c` sliders
-- [ ] Grid mesh generator with `u16` triangle/wireframe indices, finite-difference vertex normals, height-gradient color mapping, discontinuity/domain-gap triangle culling, and two-tier LOD (coarse grid while dragging sliders, full grid on release)
-- [ ] Coordinate axes (`X`/`Y`/`Z`), `z = 0` reference grid, bounding box geometry, and 3D point probe/trace (`(x, y, z)` + optional partial derivatives)
-- [ ] PICA200 vertex shader (`shaders/surface3d.v.pica`) with two-sided directional+ambient lighting, unlit line path, and shader depth-bias, wired into `CMakeLists.txt` via `ctr_add_shader_library` + embedded binary
-- [ ] Dedicated Citro3D renderer (`src/3ds/renderer3d.{hpp,cpp}`) with explicit `GPU_RB_DEPTH24_STENCIL8` top target, pre-allocated `linearAlloc` VBO/IBOs + `GSPGPU_FlushDataCache`, and clean Citro3D/Citro2D state handoff (`C2D_Flush` / `C2D_Prepare`) for top HUD and bottom touch UI
-- [ ] Bottom-screen 3D UI, keypad editor (`x`, `y`, `a`, `b`, `c` quick-bar), touch-drag orbit pad, Circle Pad / D-Pad / L-R camera controls, render-mode toggles (`Solid` / `Wire` / `Both`), and updated Help page (`src/app/help.hpp`)
-- [ ] Stereoscopic 3D support via `gfxSet3D(true)`, `osGet3DSliderState()`, and `Mtx_PerspStereoTilt` (within Old 3DS 6 MB VRAM budget)
-- [ ] Verify 3D grapher on Azahar and real Nintendo 3DS hardware (PICA200 shader outputs, Z-buffer stability, cache coherency on live slider edits, and Old 3DS frame rate)
+- [x] Portable 3D surface engine in `src/app/grapher3d.{hpp,cpp}` with host unit tests (`tests/test_grapher3d.cpp` under `host-san`): spherical orbit camera (`yaw`/`pitch`/zoom/pan/reset), domain box `[x_min, x_max] x [y_min, y_max]`, Z-clamping, and dirty-flagged surface state for up to 2 simultaneous `z = f(x, y)` surfaces with shared `a`, `b`, `c` sliders
+- [x] Grid mesh generator with `u16` triangle/wireframe indices, finite-difference vertex normals, height-gradient color mapping, discontinuity/domain-gap triangle culling, and two-tier LOD (coarse grid while dragging sliders, full grid on release)
+- [x] Coordinate axes (`X`/`Y`/`Z`), `z = 0` reference grid, bounding box geometry, and 3D point probe/trace (`(x, y, z)` + optional partial derivatives)
+- [x] PICA200 vertex shader (`shaders/surface3d.v.pica`) with two-sided directional+ambient lighting, unlit line path, and shader depth-bias, wired into `CMakeLists.txt` via `ctr_add_shader_library` + embedded binary
+- [x] Dedicated Citro3D renderer (`src/3ds/renderer3d.{hpp,cpp}`) with explicit `GPU_RB_DEPTH24_STENCIL8` top target, pre-allocated `linearAlloc` VBO/IBOs + `GSPGPU_FlushDataCache`, and clean Citro3D/Citro2D state handoff (`C2D_Flush` / `C2D_Prepare`) for top HUD and bottom touch UI
+- [x] Bottom-screen 3D UI, keypad editor (`x`, `y`, `a`, `b`, `c` quick-bar), touch-drag orbit pad, Circle Pad / D-Pad / L-R camera controls, render-mode toggles (`Solid` / `Wire` / `Both`), and updated Help page (`src/app/help.hpp`)
+- [x] Stereoscopic 3D support via `gfxSet3D(true)`, `osGet3DSliderState()`, and `Mtx_PerspStereoTilt` (within Old 3DS 6 MB VRAM budget)
+- [ ] Verify 3D grapher on Azahar and real Nintendo 3DS hardware (done: 0-warning `host` 9/9 + `3ds` `.3dsx`/`.cia` + `surface3d.shbin` builds and interactive Azahar verification ok; pending: real Nintendo 3DS hardware test)
 
 ## Packaging & Release
 - [x] Custom icon (`48x48` PNG) and 3DS banner/audio assets
