@@ -3,6 +3,10 @@
 #include <array>
 #include <cstddef>
 
+#ifndef JNUMCALC_VERSION
+#define JNUMCALC_VERSION "0.0.0"
+#endif
+
 namespace jnumcalc {
 
 // ---- Help content ----
@@ -89,7 +93,7 @@ inline constexpr std::array<HelpPage, kHelpPageCount> kHelpPages = {{
     {
         "Credits & About",
         {{
-            "3ds-Jnumcalc  -  v1.0.0",
+            "3ds-Jnumcalc  -  v" JNUMCALC_VERSION,
             "Created by Jaludex",
             "Built with devkitARM, libctru, citro2d & citro3d",
             "Inspired by Desmos & classic scientific calculators",
