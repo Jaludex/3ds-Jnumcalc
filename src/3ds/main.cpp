@@ -62,7 +62,7 @@ int main() {
             jnumcalc::ui::update_calc_screen(app, k_down, k_held);
         }
 
-        const bool want_stereo = (app.mode == jnumcalc::ui::AppMode::grapher3d);
+        const bool want_stereo = (app.mode == jnumcalc::ui::AppMode::grapher3d) && (osGet3DSliderState() > 0.02f);
         if (want_stereo != stereo_enabled) {
             gfxSet3D(want_stereo);
             stereo_enabled = want_stereo;
