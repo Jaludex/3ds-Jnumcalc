@@ -39,6 +39,7 @@ target_link_libraries(jnumcalc_core PUBLIC jnumcalc_warnings)
 add_library(jnumcalc_app STATIC
     src/app/calculator.cpp
     src/app/grapher.cpp
+    src/app/grapher3d.cpp
 )
 target_include_directories(jnumcalc_app PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -138,6 +139,12 @@ else()
     )
     target_link_libraries(test_grapher PRIVATE jnumcalc_app)
     add_test(NAME grapher COMMAND test_grapher)
+
+    add_executable(test_grapher3d
+        tests/test_grapher3d.cpp
+    )
+    target_link_libraries(test_grapher3d PRIVATE jnumcalc_app)
+    add_test(NAME grapher3d COMMAND test_grapher3d)
 
     add_executable(test_roots
         tests/test_roots.cpp
