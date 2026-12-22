@@ -2,6 +2,8 @@
 
 #include "app/calculator.hpp"
 #include "app/grapher.hpp"
+#include "app/grapher3d.hpp"
+#include "3ds/renderer3d.hpp"
 #include "core/calculus.hpp"
 #include "core/interp.hpp"
 #include "core/linalg.hpp"
@@ -23,6 +25,8 @@ enum class AppMode {
     calculator,
     grapher,
     graph_edit,
+    grapher3d,
+    graph3d_edit,
     numerics,
     root_edit,
     calc_edit,
@@ -81,6 +85,20 @@ struct AppState {
     CalculatorState edit_calc{};
     GraphState graph{};
     std::size_t edit_fn_idx = 0;
+
+    Graph3DState graph3d{};
+    RenderMode3D render_mode_3d = RenderMode3D::both;
+    bool show_axes_3d = true;
+    bool trace_3d = false;
+    double trace_3d_x = 0.0;
+    double trace_3d_y = 0.0;
+    std::size_t active_surface_3d = 0;
+    std::size_t preset_3d_idx = 0;
+    Probe3D probe_3d{};
+    bool probe_3d_dirty = true;
+    bool orbiting_touch_3d = false;
+    bool drag_pan_3d = false;
+    int active_slider_3d = -1;
 
     int active_key = -1;
     int active_slider = -1;

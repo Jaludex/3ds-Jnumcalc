@@ -51,11 +51,20 @@ target_compile_definitions(jnumcalc_app PUBLIC
 
 # ---- Platform targets ----
 if(NINTENDO_3DS)
+    enable_language(ASM)
+
+    ctr_add_shader_library(surface3d
+        shaders/surface3d.v.pica
+    )
+    dkp_add_embedded_binary_library(jnumcalc_shaders surface3d)
+
     add_executable(3ds-Jnumcalc
         src/3ds/main.cpp
         src/3ds/ui_common.cpp
+        src/3ds/renderer3d.cpp
         src/3ds/screen_calc.cpp
         src/3ds/screen_graph2d.cpp
+        src/3ds/screen_graph3d.cpp
         src/3ds/screen_numerics.cpp
         src/3ds/screen_help.cpp
     )
@@ -64,6 +73,7 @@ if(NINTENDO_3DS)
     )
     target_link_libraries(3ds-Jnumcalc PRIVATE
         jnumcalc_app
+        jnumcalc_shaders
         citro2d
         citro3d
     )

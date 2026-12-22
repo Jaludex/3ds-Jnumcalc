@@ -46,6 +46,7 @@ struct MeshVertex {
 
 struct SurfaceMesh {
     std::array<MeshVertex, kMaxMeshVertices> vertices{};
+    std::array<std::uint8_t, kMaxMeshVertices> valid{};
     std::array<std::uint16_t, kMaxMeshIndices> indices{};
     std::size_t vertex_count = 0;
     std::size_t index_count = 0;

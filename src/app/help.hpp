@@ -17,7 +17,7 @@ struct HelpPage {
     std::size_t line_count;
 };
 
-inline constexpr std::size_t kHelpPageCount = 6;
+inline constexpr std::size_t kHelpPageCount = 7;
 
 inline constexpr std::array<HelpPage, kHelpPageCount> kHelpPages = {{
     {
@@ -45,6 +45,20 @@ inline constexpr std::array<HelpPage, kHelpPageCount> kHelpPages = {{
             "Zoom with L/R or -/+ buttons; X resets view",
             "Trace (or Y): inspect (x, f(x)) on active curve",
             "A cycles the active function for Trace",
+        }},
+        8,
+    },
+    {
+        "3D Surface Grapher",
+        {{
+            "Tap 3D tab to plot up to 2 surfaces z = f(x, y)",
+            "Edit opens keypad with x, y, a, b, c quick keys",
+            "Drag: Orbit/Pan XY toggles pad; Origin (0,0) centers",
+            "D-Pad pans domain (or moves Trace probe x, y)",
+            "Zoom with L/R; X resets camera; A cycles render",
+            "Mode toggles Both / Solid / Wire; Y toggles Trace",
+            "Drag sliders a, b, c for live LOD surface updates",
+            "Slide 3DS 3D depth slider for stereoscopic view",
         }},
         8,
     },

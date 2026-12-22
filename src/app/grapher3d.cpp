@@ -192,7 +192,6 @@ bool build_surface_mesh(const GraphFunction& fn, const Graph3DState& state, Surf
     out.grid = n;
     out.vertex_count = n * n;
 
-    std::array<bool, kMaxMeshVertices> valid{};
     const float step_n = 2.0f / static_cast<float>(n - 1);
 
     // Pass 1: positions + validity (invalid evals never leave NaN in the buffer).
@@ -209,7 +208,7 @@ bool build_surface_mesh(const GraphFunction& fn, const Graph3DState& state, Surf
 
             const EvalResult res = evaluate_surface(fn, state, wx, wy);
             const bool ok = res.ok() && std::isfinite(res.value);
-            valid[j * n + i] = ok;
+            out.valid[j * n + i] = ok ? 1 : 0;
             if (ok) {
                 const double zc = (res.value < -state.z_range) ? -state.z_range
                                   : ((res.value > state.z_range) ? state.z_range : res.value);
@@ -219,19 +218,27 @@ bool build_surface_mesh(const GraphFunction& fn, const Graph3DState& state, Surf
         }
     }
 
-    // Pass 2: finite-difference normals from neighbouring grid heights (no extra evals).
+    // Pass 2: finite-difference normals (fall back to one-sided diff at domain edges).
     for (std::size_t j = 0; j < n; ++j) {
         for (std::size_t i = 0; i < n; ++i) {
-            const std::size_t i0 = (i > 0) ? i - 1 : i;
-            const std::size_t i1 = (i + 1 < n) ? i + 1 : i;
-            const std::size_t j0 = (j > 0) ? j - 1 : j;
-            const std::size_t j1 = (j + 1 < n) ? j + 1 : j;
-            const float dzdx = (out.vertices[j * n + i1].z - out.vertices[j * n + i0].z) /
-                               (static_cast<float>(i1 - i0) * step_n);
-            const float dzdy = (out.vertices[j1 * n + i].z - out.vertices[j0 * n + i].z) /
-                               (static_cast<float>(j1 - j0) * step_n);
+            const std::size_t idx = j * n + i;
+            if (!out.valid[idx]) {
+                continue;
+            }
+            const std::size_t i0 = (i > 0 && out.valid[j * n + (i - 1)]) ? (i - 1) : i;
+            const std::size_t i1 = (i + 1 < n && out.valid[j * n + (i + 1)]) ? (i + 1) : i;
+            const std::size_t j0 = (j > 0 && out.valid[(j - 1) * n + i]) ? (j - 1) : j;
+            const std::size_t j1 = (j + 1 < n && out.valid[(j + 1) * n + i]) ? (j + 1) : j;
+            const float dzdx = (i1 > i0)
+                ? ((out.vertices[j * n + i1].z - out.vertices[j * n + i0].z) /
+                   (static_cast<float>(i1 - i0) * step_n))
+                : 0.0f;
+            const float dzdy = (j1 > j0)
+                ? ((out.vertices[j1 * n + i].z - out.vertices[j0 * n + i].z) /
+                   (static_cast<float>(j1 - j0) * step_n))
+                : 0.0f;
             const float len = std::sqrt(dzdx * dzdx + dzdy * dzdy + 1.0f);
-            MeshVertex& v = out.vertices[j * n + i];
+            MeshVertex& v = out.vertices[idx];
             v.nx = -dzdx / len;
             v.ny = -dzdy / len;
             v.nz = 1.0f / len;
@@ -248,7 +255,7 @@ bool build_surface_mesh(const GraphFunction& fn, const Graph3DState& state, Surf
         return (hi - lo) <= kMaxTriangleJump;
     };
     auto emit = [&](std::size_t a, std::size_t b, std::size_t c) {
-        if (valid[a] && valid[b] && valid[c] && jump_ok(a, b, c)) {
+        if (out.valid[a] && out.valid[b] && out.valid[c] && jump_ok(a, b, c)) {
             out.indices[out.index_count++] = static_cast<std::uint16_t>(a);
             out.indices[out.index_count++] = static_cast<std::uint16_t>(b);
             out.indices[out.index_count++] = static_cast<std::uint16_t>(c);
